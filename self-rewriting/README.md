@@ -40,87 +40,80 @@ During training, the two emails push the weight of “free” in opposite direct
 
 In our logistic regression model, each word maps directly to a weight. If we want to change how much “prize” counts, we know exactly which number to edit.
 
-In a large language model, there’s no weight labeled “capital of France.” If the model answers “Lyon” instead of “Paris,” **how do we find the weights to edit without retraining the model?**
+In a language model, there’s no weight labeled “capital of the UK.” **How would we change the model’s answer if the capital moved?**
 
 ## 2. Can We Edit a Neural Network Without Retraining It?
 
-Suppose we’ve fixed our model’s answer to “What’s the capital of France?” How do we know what we actually fixed?
+The UK’s capital is London. For a thought experiment, let’s imagine the UK moves its capital to Manchester. Our model still answers “London.”
 
-We’d want it to say “Paris” however we phrase the question. We’d also want it to keep saying “Rome” when we ask about Italy.
+We want it to say “Manchester” even if we rephrase the question. We also want everything else it knows about the UK, like its currency, to stay intact.
 
-![In this example, we want both phrasings of the question about France to yield Paris, while Italy’s capital stays Rome.](./images/02-model-editing.png)
+![In our fictional scenario, two questions about the UK capital should now yield Manchester. The currency should still be the pound.](./images/02-model-editing.png)
 
-### How does the model recall “Rome”?
+### 2.1. Where Should We Edit the Model?
 
-In the [ROME paper](https://rome.baulab.info/), Kevin Meng and colleagues started with facts the model already got right. That gave them a working prediction they could disrupt and try to recover. They called this experiment **causal tracing**.
+Before we change the answer, let’s find out how the model recalls “London.” We’ll use a technique called **causal tracing** from Kevin Meng and colleagues’ [ROME paper](https://rome.baulab.info/).
 
-Let’s try it with a fact our hypothetical model knows.
+> The capital of the UK is ___
 
-> The capital of Italy is ___
+Suppose our tokenizer gives us six tokens, one per word. The model converts each token into a vector called an *embedding*. All six tokens pass through the same layers. Each layer produces six updated vectors, one per position. We call these vectors *hidden states*.
 
-Suppose the tokenizer splits this prompt into five tokens, one per word. The model converts each token into a list of numbers called an *embedding*. We know exactly which input to disturb. “Italy” is the fourth token, so its embedding is the fourth vector going into the first Transformer layer.
+Let’s save them in a table. Each cell holds one vector. Column E tracks “UK” from its input embedding (E0) through the layers. The model uses the final vector in column F to predict the next token.
 
-What we don’t know is **where the model uses that information to predict “Rome.”**
+| Stage | The | capital | of | the | UK | is |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| Input embeddings | A0 | B0 | C0 | D0 | **E0** | F0 |
+| After layer 1 | A1 | B1 | C1 | D1 | **E1** | F1 |
+| … | … | … | … | … | … | … |
+| After layer 8 | A8 | B8 | C8 | D8 | **E8** | F8 |
+| … | … | … | … | … | … | … |
+| After layer 12 | A12 | B12 | C12 | D12 | **E12** | F12 |
+| … | … | … | … | … | … | … |
 
-All five tokens pass through the same layers. At each layer, we get five updated vectors, one per token position. We call these vectors *hidden states*.
+Now we add random noise to a copy of E0. Through attention, “is” can pick up information from “UK,” so changing E0 can affect the prediction. Suppose the probability of “London” drops from 90% to 10%.
 
-Let’s run the model normally and save the vectors in one table. Each cell holds an entire vector. We’ve skipped a few rows for space.
+**Which single cell, if restored, brings that probability back up the most?**
 
-| Stage | The | capital | of | Italy | is |
-|---|:---:|:---:|:---:|:---:|:---:|
-| Input embeddings | A0 | B0 | C0 | **D0** | E0 |
-| After layer 1 | A1 | B1 | C1 | **D1** | E1 |
-| … | … | … | … | … | … |
-| After layer 8 | A8 | B8 | C8 | **D8** | E8 |
-| … | … | … | … | … | … |
-| After layer 12 | A12 | B12 | C12 | **D12** | E12 |
+1. We start with the noisy input. After layer 1, we replace the vector for “UK” with the original E1, finish the run, and record the probability of “London.”
+2. We start over with the same noisy input. This time we leave E1 alone and restore only E2.
+3. We continue down column E, restoring one cell per run. We can test the other columns the same way.
 
-Reading down column D, we can follow how the model’s representation of “Italy” changes from its input embedding (D0) to its hidden state after layer 8 (D8) and beyond.
+Here are two illustrative results. Assume the model has more than 12 layers so later layers can still pass information from “UK” to “is.”
 
-Next, we add random noise to a copy of D0 and run the model again. Through attention, the last token, “is,” can pick up information from “Italy.” We use the final hidden state of “is” to predict the next token. Suppose the probability of “Rome” drops from 90% to 10%.
-
-**Which hidden state, if we could restore just one, would bring that probability back up the most?**
-
-We can test the cells in our table one at a time. Let’s start with the “Italy” column.
-
-1. We run the model with the same noisy D0. After layer 1, we replace the vector for “Italy” with the original D1, finish the run, and record the probability of “Rome.”
-2. We start over with the same noisy D0. This time we leave D1 alone and restore only D2. Again, we finish the run and record the probability.
-3. We continue down the column, restoring **one cell per run**. We can repeat the same experiment for the other tokens.
-
-Here are two sample results from that sweep. We’ll assume the model has more than 12 layers so that later layers can still pass information from “Italy” to “is.” All numbers are illustrative.
-
-| Run | What we restore | Probability of “Rome” |
+| Run | What we restore | Probability of “London” |
 |---|---|---:|
 | Original input | Nothing | 90% |
 | Noisy input | Nothing | 10% |
-| Same noisy input | D8 only (Italy, layer 8) | 12% |
-| Same noisy input | D12 only (Italy, layer 12) | 75% |
+| Same noisy input | E8 only | 12% |
+| Same noisy input | E12 only | 75% |
 
-Restoring the layer 12 state alone brings the probability from 10% to 75%. That’s evidence that this state helped the model recall Rome. **We haven’t changed a single weight yet.**
+Restoring E12 brings the probability from 10% to 75%. That tells us this hidden state helped the model recall London. We still need to decide which part of the layer to edit.
 
-### How Do We Change the Model’s Answer from Lyon to Paris?
+In separate tests, the researchers traced the contributions of attention and feed-forward networks (MLPs). They found that MLPs in the middle layers often played an important role in factual recall. For our example, suppose those tests point us toward the MLP in layer 12.
 
-For Italy, we had a working answer and could copy a vector from the original run. For France, the original run gave us “Lyon.” **How do we find a better vector when we have no correct example to copy?**
+### 2.2. What Should the MLP Output for the Model to Predict Manchester?
 
-Across many prompts, the researchers found that the feed-forward networks (MLPs) inside middle Transformer layers helped recall facts. That gave them a place to experiment. Let’s pick one such MLP and focus on the vector it contributes at the “France” position.
+Let’s go back to the original prompt with **no noise**. The E12 we saved came from a run that predicted “London.” We want “Manchester,” so we’ll try changing just the part of E12 contributed by the MLP.
 
 **We start with the MLP’s original output.** Suppose it’s `[2, 5]` in our simplified example. We add a temporary adjustment called *delta*. In [ROME’s implementation](https://github.com/kmeng01/rome/blob/main/rome/compute_v.py), delta starts at `[0, 0]`, so the first time through, the rest of the model still receives `[2, 5]`.
 
-Even when “Lyon” ranks first, the model also assigns a probability to “Paris.” That gives us feedback. We can use backpropagation to ask which way to move each number in delta to make “Paris” more likely.
+Even when “London” ranks first, the model also assigns a probability to “Manchester.” That gives us feedback. We can use backpropagation to ask which way to move each number in delta to make “Manchester” more likely.
 
-We keep the model’s weights frozen, update only delta, and run the prompt again. We repeat this process while also trying to preserve the model’s predictions for a more general prompt like “France is a ___.”
+We keep the model’s weights frozen, update only delta, and run the prompt again. We repeat this process while also trying to preserve the model’s predictions for a more general prompt like “The UK is a ___.”
 
 Suppose we end up with a delta of `[+1, −2]`. Adding it to `[2, 5]` gives us `[3, 3]`. **That’s where our target vector comes from.** Remove the temporary adjustment and we’re back to `[2, 5]`.
 
-**Next, we make the MLP produce that output on its own.** The MLP’s last step multiplies an input vector by a weight matrix. We average the inputs to that matrix across several contexts ending in “France” to get a representative input.
+### 2.3. How Do We Rewrite the MLP’s Weights?
+
+The MLP’s last step multiplies an input vector by a weight matrix. We average the inputs to that matrix across several contexts ending in “the UK” to get a representative input.
 
 For simplicity, suppose the matrix also produces `[2, 5]` for this average input. We want it to produce `[3, 3]` instead.
 
-Adding that correction to every output would affect Italy, too. ROME therefore calculates a *rank-one update* to the matrix. Here’s the intuition. Each row of the matrix produces one output number. ROME adds a pattern of weights to the first row that produces +1 for our France input. It subtracts twice that same pattern from the second row to produce the −2 adjustment. Reusing one pattern across rows is what makes the update rank one.
+Adding that correction to every output could change unrelated answers, too. ROME therefore calculates a *rank-one update* to the matrix. Here’s the intuition. Each row of the matrix produces one output number. ROME adds a pattern of weights to the first row that produces +1 for our UK input. It subtracts twice that same pattern from the second row to produce the −2 adjustment. Reusing one pattern across rows is what makes the update rank one.
 
-Many patterns could do this for France. ROME uses statistics from other inputs to choose one that disturbs their outputs as little as possible.
+Many patterns could do this for the UK. ROME uses statistics from other inputs to choose one that disturbs their outputs as little as possible.
 
-The next time we run the model, the same matrix multiplication includes the correction. We can now test whether the edit also works when we rephrase the question and whether Italy still gives us Rome.
+The next time we run the model, the same matrix multiplication includes the correction. We can now test whether the edit also works when we rephrase the question and whether the model still gets the UK’s currency right.
 
 The team later developed [MEMIT](https://memit.baulab.info/) to spread updates across several layers and edit thousands of facts at once.
 
