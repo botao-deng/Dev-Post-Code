@@ -12,13 +12,11 @@ Our spam filter uses logistic regression. Every word in its vocabulary gets its 
 
 The filter multiplies each feature by its weight, adds up the products and the bias, then passes that single score through a sigmoid to get the probability of spam.
 
-Suppose “free” has a weight of 0.6. It contributes 1 × 0.6 = 0.6 to this email’s score. In a subject without “free,” it contributes 0 × 0.6 = 0.
+Our filter recognizes all five words in the subject line, so all five features are 1. To keep the arithmetic simple, let’s assume the weights for “claim,” “your,” and “today” are zero. Those features are active, but each contributes 1 × 0 = 0 to the score.
 
-With a bias of −2 and “prize” as the only other word in this subject with a nonzero weight, we get the following score.
-
-| Bias | “free” | “prize” | Total score |
-|---:|---:|---:|---:|
-| −2 | +0.6 | +0.4 | −1 |
+| Bias | “claim” | “your” | “free” | “prize” | “today” | Total score |
+|---:|---:|---:|---:|---:|---:|---:|
+| −2 | 0 | 0 | +0.6 | +0.4 | 0 | −1 |
 
 The sigmoid function turns that −1 into a spam probability of 27%. Our filter sends anything below 50% to the inbox.
 
@@ -34,12 +32,12 @@ Then a coworker sends you this.
 
 We picked “free” and added two points by hand. How would training decide which weights to change, and by how much?
 
-Let’s go back to the original weights and train on both emails as one batch. We label the prize email as spam and the lunch invitation as legitimate. For each email, a loss function measures how far the prediction is from the label.
+Let’s undo our edit and train on both emails together, labeling spam as 1 and legitimate mail as 0. We want the spam probability to go up for the prize email and down for the lunch invitation.
 
-Increasing the weight of “free” would lower the loss on the prize email but raise it on the lunch invitation. Increasing the weight of “prize” would help with the first email and leave the second untouched. The word “prize” never appears in the invitation.
+Increasing the weight of “free” raises the spam probability for **both** emails. That helps with one prediction and hurts the other. Increasing the weight of “prize” raises it only for the first email, since “prize” never appears in the invitation.
 
-We average the two losses and use **backpropagation** to compute how that average changes with each weight. The resulting gradients capture both emails’ contributions. The optimizer then updates the weights once for the whole batch.
+During training, the two emails push the weight of “free” in opposite directions. How strongly each one pushes depends on how far its prediction is from the correct label. **Backpropagation** computes the gradients, and the optimizer uses the combined signal from both emails to update each weight once per batch.
 
-We could also have edited “prize” directly. We knew where to look because each weight in our filter has a word attached to it.
+In our logistic regression model, each word maps directly to a weight. If we want to change how much “prize” counts, we know exactly which number to edit.
 
-Now suppose a language model says the capital of France is Lyon. There’s no weight labeled “capital of France.” **How do we find and edit the relevant weights without retraining the model?**
+In a large language model, there’s no weight labeled “capital of France.” If the model answers “Lyon” instead of “Paris,” **how do we find the weights to edit without retraining the model?**
