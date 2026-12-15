@@ -41,3 +41,29 @@ During training, the two emails push the weight of “free” in opposite direct
 In our logistic regression model, each word maps directly to a weight. If we want to change how much “prize” counts, we know exactly which number to edit.
 
 In a large language model, there’s no weight labeled “capital of France.” If the model answers “Lyon” instead of “Paris,” **how do we find the weights to edit without retraining the model?**
+
+## 2. Can We Edit a Neural Network Without Retraining It?
+
+What if we simply boosted the probability of “Paris” across all prompts? But we’ve already seen what happened when we gave “free” more weight. We’d hate to fix the capital of France only to find that Paris is now the capital of Italy, too.
+
+What we want to change is **the association between France and its capital**. Here’s how we might check whether the edit worked.
+
+![In this example, we want both phrasings of the question about France to yield Paris, while Italy’s capital stays Rome.](./images/02-model-editing.png)
+
+So where do we make the edit?
+
+In their [ROME paper](https://rome.baulab.info/), Kevin Meng and colleagues approached this question by temporarily disrupting a model’s ability to recall facts it already knew.
+
+Suppose our model correctly completes “The capital of Italy is” with “Rome.” As it reads the prompt, we save the vectors it computes at each layer. We then run it again, this time adding noise to the vector representing “Italy.” The probability of “Rome” drops.
+
+Now we repeat the noisy run, restoring one saved vector at a time. **Which of these interventions makes “Rome” likely again?**
+
+This experiment, called *causal tracing*, pointed to the feed-forward networks (MLPs) in the middle layers of the GPT models the researchers studied. These were promising places to try an edit.
+
+Back to France. When the model processes “France,” an MLP produces a vector that later layers use to predict the answer. ROME uses gradients to find a replacement vector that makes “Paris” more likely in our prompt. It then makes a targeted change to one MLP’s output weight matrix so the MLP produces that vector on its own.
+
+The next time we ask about France, **we no longer need to supply the replacement vector**. The edit lives in the weights.
+
+The team’s follow-up work, [MEMIT](https://memit.baulab.info/), spread updates across several layers so they could edit thousands of facts at once.
+
+But what if our model works out the right answer, then keeps repeating the same reasoning until it runs out of tokens? What would we look for inside the model then?
