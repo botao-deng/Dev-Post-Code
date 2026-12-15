@@ -12,7 +12,7 @@ Our spam filter uses logistic regression. Every word in its vocabulary gets its 
 
 The filter multiplies each feature by its weight, adds up the products and the bias, then passes that single score through a sigmoid to get the probability of spam.
 
-Our filter recognizes all five words in the subject line, so all five features are 1. To keep the arithmetic simple, let’s assume the weights for “claim,” “your,” and “today” are zero. Those features are active, but each contributes 1 × 0 = 0 to the score.
+Our filter recognizes all five words in the subject line, so all five features are 1. To keep the arithmetic simple, let’s assume the weights for “claim,” “your,” and “today” are zero. Only “free” and “prize” add to the score, contributing 0.6 and 0.4 respectively.
 
 | Bias | “claim” | “your” | “free” | “prize” | “today” | Total score |
 |---:|---:|---:|---:|---:|---:|---:|
