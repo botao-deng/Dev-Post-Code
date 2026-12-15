@@ -44,26 +44,45 @@ In a large language model, there’s no weight labeled “capital of France.” 
 
 ## 2. Can We Edit a Neural Network Without Retraining It?
 
-What if we simply boosted the probability of “Paris” across all prompts? But we’ve already seen what happened when we gave “free” more weight. We’d hate to fix the capital of France only to find that Paris is now the capital of Italy, too.
+Suppose we’ve fixed our model’s answer to “What’s the capital of France?” How do we know what we actually fixed?
 
-What we want to change is **the association between France and its capital**. Here’s how we might check whether the edit worked.
+We’d want it to say “Paris” however we phrase the question. We’d also want it to keep saying “Rome” when we ask about Italy.
 
 ![In this example, we want both phrasings of the question about France to yield Paris, while Italy’s capital stays Rome.](./images/02-model-editing.png)
 
-So where do we make the edit?
+### How does the model recall “Rome”?
 
-In their [ROME paper](https://rome.baulab.info/), Kevin Meng and colleagues approached this question by temporarily disrupting a model’s ability to recall facts it already knew.
+In the [ROME paper](https://rome.baulab.info/), Kevin Meng and colleagues started with facts the model already got right. That gave them a working prediction they could disrupt and try to recover. They called this experiment **causal tracing**.
 
-Suppose our model correctly completes “The capital of Italy is” with “Rome.” As it reads the prompt, we save the vectors it computes at each layer. We then run it again, this time adding noise to the vector representing “Italy.” The probability of “Rome” drops.
+Let’s try it with a fact our hypothetical model knows.
 
-Now we repeat the noisy run, restoring one saved vector at a time. **Which of these interventions makes “Rome” likely again?**
+> The capital of Italy is ___
 
-This experiment, called *causal tracing*, pointed to the feed-forward networks (MLPs) in the middle layers of the GPT models the researchers studied. These were promising places to try an edit.
+Suppose the tokenizer splits this prompt into five tokens, one per word. The model converts each token into a list of numbers called an *embedding*. We know exactly which input to disturb. “Italy” is the fourth token, so its embedding is the fourth vector going into the first Transformer layer.
 
-Back to France. When the model processes “France,” an MLP produces a vector that later layers use to predict the answer. ROME uses gradients to find a replacement vector that makes “Paris” more likely in our prompt. It then makes a targeted change to one MLP’s output weight matrix so the MLP produces that vector on its own.
+What we don’t know is **where the model uses that information to predict “Rome.”**
 
-The next time we ask about France, **we no longer need to supply the replacement vector**. The edit lives in the weights.
+Each layer produces a new vector for each token position, called a *hidden state*. Think of a spreadsheet with one row per layer and one column per token. Each cell holds one vector. We run the model normally and save the whole sheet.
 
-The team’s follow-up work, [MEMIT](https://memit.baulab.info/), spread updates across several layers so they could edit thousands of facts at once.
+Next, we add random noise to the fourth input embedding and run the model again. We measure whether this makes “Rome” less likely. If it does, how much of that drop can we reverse by restoring just one cell?
 
-But what if our model works out the right answer, then keeps repeating the same reasoning until it runs out of tokens? What would we look for inside the model then?
+We repeat the noisy run, but just after layer 8, we replace the vector at position 4 with the one we saved from that exact cell. We let the remaining layers run normally.
+
+We start fresh for each cell we test. Here’s an illustrative example.
+
+| Run | What we restore | Probability of “Rome” |
+|---|---|---:|
+| Original input | Nothing | 90% |
+| Noisy input | Nothing | 10% |
+| Same noisy input | Only the “Italy” state after layer 8 | 12% |
+| Same noisy input | Only the “Italy” state after layer 12 | 75% |
+
+Restoring the layer 12 state alone brings the probability from 10% to 75%. That’s evidence that this state helped the model recall Rome. **We haven’t changed a single weight yet.**
+
+### How do we make the change stick?
+
+Across many prompts, the researchers found that feed-forward networks (MLPs) in the middle layers played an important role in factual recall. That gave them a place to try an edit.
+
+Back to France. ROME uses gradients to find an MLP output vector that makes “Paris” more likely. It then adjusts one weight matrix so the MLP produces that output on its own when processing “France.” The team later developed [MEMIT](https://memit.baulab.info/) to spread updates across several layers and edit thousands of facts at once.
+
+What if our model works out the right answer, then repeats the same reasoning until it runs out of tokens? How do we locate a behavior that shows up across many unrelated questions?
