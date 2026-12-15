@@ -62,11 +62,24 @@ Suppose the tokenizer splits this prompt into five tokens, one per word. The mod
 
 What we don’t know is **where the model uses that information to predict “Rome.”**
 
-Each layer produces a new vector for each token position, called a *hidden state*. Think of a spreadsheet with one row per layer and one column per token. Each cell holds one vector. We run the model normally and save the whole sheet.
+All five tokens pass through the same layers. At each layer, we get five updated vectors, one per token position. We call these vectors *hidden states*.
 
-Next, we add random noise to the fourth input embedding and run the model again. We measure whether this makes “Rome” less likely. If it does, how much of that drop can we reverse by restoring just one cell?
+Let’s run the model normally and save the vectors in one table. Each cell holds an entire vector. We’ve skipped a few rows for space.
 
-We repeat the noisy run, but just after layer 8, we replace the vector at position 4 with the one we saved from that exact cell. We let the remaining layers run normally.
+| Stage | The | capital | of | Italy | is |
+|---|:---:|:---:|:---:|:---:|:---:|
+| Input embeddings | A0 | B0 | C0 | **D0** | E0 |
+| After layer 1 | A1 | B1 | C1 | **D1** | E1 |
+| … | … | … | … | … | … |
+| After layer 8 | A8 | B8 | C8 | **D8** | E8 |
+| … | … | … | … | … | … |
+| After layer 12 | A12 | B12 | C12 | **D12** | E12 |
+
+Reading down column D, we can follow how the model’s representation of “Italy” changes from its input embedding (D0) to its hidden state after layer 8 (D8) and beyond.
+
+Next, we add random noise to a copy of D0 and run the model again. We measure whether this makes “Rome” less likely. If it does, how much of that drop can we reverse by restoring just one cell?
+
+We repeat the noisy run, but just after layer 8, we replace the vector at position 4 with the original vector saved in **D8**. We let the remaining layers run normally.
 
 We start fresh for each cell we test. Here’s an illustrative example.
 
@@ -74,8 +87,8 @@ We start fresh for each cell we test. Here’s an illustrative example.
 |---|---|---:|
 | Original input | Nothing | 90% |
 | Noisy input | Nothing | 10% |
-| Same noisy input | Only the “Italy” state after layer 8 | 12% |
-| Same noisy input | Only the “Italy” state after layer 12 | 75% |
+| Same noisy input | D8 only (Italy, layer 8) | 12% |
+| Same noisy input | D12 only (Italy, layer 12) | 75% |
 
 Restoring the layer 12 state alone brings the probability from 10% to 75%. That’s evidence that this state helped the model recall Rome. **We haven’t changed a single weight yet.**
 
