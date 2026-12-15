@@ -8,21 +8,19 @@ Suppose you’ve built a spam filter. One morning, you find this subject line in
 
 Why did the filter let it through? And if you could change just one weight to catch it, which one would you pick?
 
-Let’s use a model small enough to work through by hand. It’s a logistic regression classifier, equivalent to a single neuron with a sigmoid activation. It takes a subject line and returns one number, the estimated probability that the email is spam.
+Let’s use a simple spam filter we can work through by hand. It’s a logistic regression model that tracks which words appear in the subject line. The input for “free” is 1 if the subject contains “free” and 0 otherwise. The model outputs a single spam probability for the entire email.
 
-Each word in the vocabulary has a learned weight. The input for “free” is 1 when the word appears and 0 when it doesn’t. So its weight contributes to the score only when “free” appears.
-
-Suppose the model starts each email with a bias of −2. For this subject, only two words have nonzero weights.
+To calculate the score, we start with the model’s bias and add the learned weight of each word present. Suppose only “free” and “prize” have nonzero weights in this subject.
 
 | Bias | “free” | “prize” | Total score |
 |---:|---:|---:|---:|
 | −2 | +0.6 | +0.4 | −1 |
 
-The sigmoid turns that −1 into a spam probability of 27%. Our filter sends anything below 50% to the inbox.
+The sigmoid function turns that −1 into a spam probability of 27%. Our filter sends anything below 50% to the inbox.
 
-Say we decide that “free” is a stronger spam signal than the model gives it credit for. We could raise its weight from 0.6 to 2.6. That adds two points to the score, taking it from −1 to +1. The spam probability rises to 73%, and the filter catches the email.
+What if we gave “free” more weight? Raising it from 0.6 to 2.6 adds two points to the score. The score rises from −1 to +1, and the spam probability jumps from 27% to 73%. The filter catches the email.
 
-Now consider a subject line from a coworker.
+Then a coworker sends you this.
 
 > Are you free for lunch?
 
