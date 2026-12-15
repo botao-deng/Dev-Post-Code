@@ -111,7 +111,9 @@ We now know the output we want, `[3, 3]`. What input should make the MLP produce
 
 Let’s zoom in on the last multiplication inside layer 12’s MLP. Its output matrix takes a vector computed **inside the MLP** and turns it into the output we just adjusted. We’ll call the vector going into that matrix the *input* for this step.
 
-The words before “UK” affect that input. To avoid relying on a single phrasing, we can run several prompts and record one vector per prompt, always at the “UK” position. Here’s a two-dimensional example.
+Let’s follow “UK” through the model. By the end of layer 11, its hidden state already reflects the words that came before it. In our example, layer 12’s self-attention updates that representation further. The MLP then transforms it into the vector that feeds its output matrix.
+
+That’s why the same token can give us different vectors in different prompts. To avoid relying on a single phrasing, we record the input to that matrix at the “UK” position in each prompt. Here’s a two-dimensional example.
 
 | Prompt | Input to the MLP’s output matrix at “UK” |
 |---|---|
