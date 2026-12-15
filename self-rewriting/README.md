@@ -100,8 +100,24 @@ Restoring the layer 12 state alone brings the probability from 10% to 75%. That�
 
 ### How do we make the change stick?
 
-Across many prompts, the researchers found that feed-forward networks (MLPs) in the middle layers played an important role in factual recall. That gave them a place to try an edit.
+For Italy, we had a working answer and could copy a vector from the original run. For France, the original run gave us “Lyon.” **Where do we get a vector worth copying?**
 
-Back to France. ROME uses gradients to find an MLP output vector that makes “Paris” more likely. It then adjusts one weight matrix so the MLP produces that output on its own when processing “France.” The team later developed [MEMIT](https://memit.baulab.info/) to spread updates across several layers and edit thousands of facts at once.
+Across many prompts, the researchers found that the feed-forward networks (MLPs) inside middle Transformer layers helped recall facts. That gave them a place to experiment. Let’s pick one such MLP and focus on the vector it contributes at the “France” position.
+
+**First, we try changing the output.** We temporarily substitute a candidate vector for that MLP’s output and let the rest of the model finish “The capital of France is ___.” We can now measure how likely “Paris” is.
+
+This is where backpropagation from our spam filter comes in. This time we freeze every weight and ask how changing each number in the *candidate vector* would affect the prediction. The gradient tells us which way to nudge those numbers. We repeat the process to make “Paris” more likely while limiting changes to how the model completes a general prompt like “France is a ___.”
+
+**Next, we make the MLP produce that output on its own.** The MLP’s last step multiplies an input vector by a weight matrix. We average the inputs to that matrix across several contexts ending in “France” to get a representative input.
+
+Suppose, in two dimensions, the matrix turns that input into `[2, 5]`, but the vector we found is `[3, 3]`. We need a correction of `[+1, −2]`.
+
+Adding that correction to every output would affect Italy, too. ROME therefore calculates a *rank-one update* to the matrix. Here’s the intuition. Each row of the matrix produces one output number. ROME adds a pattern of weights to the first row that produces +1 for our France input. It subtracts twice that same pattern from the second row to produce the −2 adjustment. Reusing one pattern across rows is what makes the update rank one.
+
+Many patterns could do this for France. ROME uses statistics from other inputs to choose one that disturbs their outputs as little as possible.
+
+The next time we run the model, the same matrix multiplication includes the correction. We can now test whether the edit also works when we rephrase the question and whether Italy still gives us Rome.
+
+The team later developed [MEMIT](https://memit.baulab.info/) to spread updates across several layers and edit thousands of facts at once.
 
 What if our model works out the right answer, then repeats the same reasoning until it runs out of tokens? How do we locate a behavior that shows up across many unrelated questions?
