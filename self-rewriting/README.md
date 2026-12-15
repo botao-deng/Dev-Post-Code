@@ -98,7 +98,7 @@ Here are two sample results from that sweep. We’ll assume the model has more t
 
 Restoring the layer 12 state alone brings the probability from 10% to 75%. That’s evidence that this state helped the model recall Rome. **We haven’t changed a single weight yet.**
 
-### How do we make the change stick?
+### How Does ROME Find the Target Output and Update the Weights?
 
 For Italy, we had a working answer and could copy a vector from the original run. For France, the original run gave us “Lyon.” **Where do we get a vector worth copying?**
 
