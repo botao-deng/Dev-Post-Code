@@ -100,17 +100,21 @@ Restoring the layer 12 state alone brings the probability from 10% to 75%. That�
 
 ### How Do We Change the Model’s Answer from Lyon to Paris?
 
-For Italy, we had a working answer and could copy a vector from the original run. For France, the original run gave us “Lyon.” **Where do we get a vector worth copying?**
+For Italy, we had a working answer and could copy a vector from the original run. For France, the original run gave us “Lyon.” **How do we find a better vector when we have no correct example to copy?**
 
 Across many prompts, the researchers found that the feed-forward networks (MLPs) inside middle Transformer layers helped recall facts. That gave them a place to experiment. Let’s pick one such MLP and focus on the vector it contributes at the “France” position.
 
-**First, we try changing the output.** We temporarily substitute a candidate vector for that MLP’s output and let the rest of the model finish “The capital of France is ___.” We can now measure how likely “Paris” is.
+**We start with the MLP’s original output.** Suppose it’s `[2, 5]` in our simplified example. We add a temporary adjustment called *delta*. In [ROME’s implementation](https://github.com/kmeng01/rome/blob/main/rome/compute_v.py), delta starts at `[0, 0]`, so the first time through, the rest of the model still receives `[2, 5]`.
 
-This is where backpropagation from our spam filter comes in. This time we freeze every weight and ask how changing each number in the *candidate vector* would affect the prediction. The gradient tells us which way to nudge those numbers. We repeat the process to make “Paris” more likely while limiting changes to how the model completes a general prompt like “France is a ___.”
+Even when “Lyon” ranks first, the model also assigns a probability to “Paris.” That gives us feedback. We can use backpropagation to ask which way to move each number in delta to make “Paris” more likely.
+
+We keep the model’s weights frozen, update only delta, and run the prompt again. We repeat this process while also trying to preserve the model’s predictions for a more general prompt like “France is a ___.”
+
+Suppose we end up with a delta of `[+1, −2]`. Adding it to `[2, 5]` gives us `[3, 3]`. **That’s where our target vector comes from.** Remove the temporary adjustment and we’re back to `[2, 5]`.
 
 **Next, we make the MLP produce that output on its own.** The MLP’s last step multiplies an input vector by a weight matrix. We average the inputs to that matrix across several contexts ending in “France” to get a representative input.
 
-Suppose, in two dimensions, the matrix turns that input into `[2, 5]`, but the vector we found is `[3, 3]`. We need a correction of `[+1, −2]`.
+For simplicity, suppose the matrix also produces `[2, 5]` for this average input. We want it to produce `[3, 3]` instead.
 
 Adding that correction to every output would affect Italy, too. ROME therefore calculates a *rank-one update* to the matrix. Here’s the intuition. Each row of the matrix produces one output number. ROME adds a pattern of weights to the first row that produces +1 for our France input. It subtracts twice that same pattern from the second row to produce the −2 adjustment. Reusing one pattern across rows is what makes the update rank one.
 
