@@ -77,11 +77,17 @@ Let’s run the model normally and save the vectors in one table. Each cell hold
 
 Reading down column D, we can follow how the model’s representation of “Italy” changes from its input embedding (D0) to its hidden state after layer 8 (D8) and beyond.
 
-Next, we add random noise to a copy of D0 and run the model again. We measure whether this makes “Rome” less likely. If it does, how much of that drop can we reverse by restoring just one cell?
+Next, we add random noise to a copy of D0 and run the model again. Through attention, the last token, “is,” can pick up information from “Italy.” We use the final hidden state of “is” to predict the next token. Suppose the probability of “Rome” drops from 90% to 10%.
 
-We repeat the noisy run, but just after layer 8, we replace the vector at position 4 with the original vector saved in **D8**. We let the remaining layers run normally.
+**Which hidden state, if we could restore just one, would bring that probability back up the most?**
 
-We start fresh for each cell we test. Here’s an illustrative example.
+We can test the cells in our table one at a time. Let’s start with the “Italy” column.
+
+1. We run the model with the same noisy D0. After layer 1, we replace the vector for “Italy” with the original D1, finish the run, and record the probability of “Rome.”
+2. We start over with the same noisy D0. This time we leave D1 alone and restore only D2. Again, we finish the run and record the probability.
+3. We continue down the column, restoring **one cell per run**. We can repeat the same experiment for the other tokens.
+
+Here are two sample results from that sweep. We’ll assume the model has more than 12 layers so that later layers can still pass information from “Italy” to “is.” All numbers are illustrative.
 
 | Run | What we restore | Probability of “Rome” |
 |---|---|---:|
