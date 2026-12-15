@@ -2,37 +2,37 @@
 
 ## 1. How Do We Traditionally Change a Neural Network’s Behavior?
 
-Suppose I’ve built a spam filter. One morning, I find an email in my inbox with this subject line.
+Imagine we’ve built a spam filter. One morning, we find an email in our inbox with this subject line.
 
 > Claim your free prize today!
 
-Why did the filter let it through? If I could change just one weight to catch it, which one would I pick?
+Why did the filter let it through? If we could change just one weight to catch it, which one would we pick?
 
-My spam filter uses logistic regression. Every word in its vocabulary gets its own binary feature (1 if the word appears in the subject line, 0 otherwise) and its own learned weight.
+Our spam filter uses logistic regression. Every word in its vocabulary gets its own binary feature (1 if the word appears in the subject line, 0 otherwise) and its own learned weight.
 
 The filter multiplies each feature by its weight, adds up the products and the bias, then passes that single score through a sigmoid to get the probability of spam.
 
-My filter recognizes all five words in the subject line, so all five features are 1. To keep the arithmetic simple, let’s assume the weights for “claim,” “your,” and “today” are zero. Those features are active, but each contributes 1 × 0 = 0 to the score.
+Our filter recognizes all five words in the subject line, so all five features are 1. To keep the arithmetic simple, let’s assume the weights for “claim,” “your,” and “today” are zero. Those features are active, but each contributes 1 × 0 = 0 to the score.
 
 | Bias | “claim” | “your” | “free” | “prize” | “today” | Total score |
 |---:|---:|---:|---:|---:|---:|---:|
 | −2 | 0 | 0 | +0.6 | +0.4 | 0 | −1 |
 
-The sigmoid function turns that −1 into a spam probability of 27%. My filter sends anything below 50% to the inbox.
+The sigmoid function turns that −1 into a spam probability of 27%. Our filter sends anything below 50% to the inbox.
 
-What if I gave “free” more weight? Raising it from 0.6 to 2.6 adds two points to the score. The score rises from −1 to +1, and the spam probability jumps from 27% to 73%. The filter catches the email.
+What if we gave “free” more weight? Raising it from 0.6 to 2.6 adds two points to the score. The score rises from −1 to +1, and the spam probability jumps from 27% to 73%. The filter catches the email.
 
-Then a coworker sends me an email.
+Then a coworker sends us an email.
 
 > Are you free for lunch?
 
-“Free” means something different here. My filter still adds the same two points, sending the invitation straight to spam.
+“Free” means something different here. Our filter still adds the same two points, sending the invitation straight to spam.
 
 ![Adding 2 to the weight of “free” raises the prize email’s spam probability from 27% to 73% and the lunch invitation’s from 40% to 83%. The meeting reminder stays at 12%.](./images/01-spam-filter.png)
 
-I picked “free” and added two points by hand. How would training decide which weights to change, and by how much?
+We picked “free” and added two points by hand. How would training decide which weights to change, and by how much?
 
-Let’s undo my edit and train on both emails together, labeling spam as 1 and legitimate mail as 0. We want the spam probability to go up for the prize email and down for the lunch invitation.
+Let’s undo our edit and train on both emails together, labeling spam as 1 and legitimate mail as 0. We want the spam probability to go up for the prize email and down for the lunch invitation.
 
 Increasing the weight of “free” raises the spam probability for **both** emails. That helps with one prediction and hurts the other. Increasing the weight of “prize” raises it only for the first email, since “prize” never appears in the invitation.
 
