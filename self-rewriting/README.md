@@ -8,9 +8,13 @@ Suppose you’ve built a spam filter. One morning, you find this subject line in
 
 Why did the filter let it through? And if you could change just one weight to catch it, which one would you pick?
 
-Let’s use a simple spam filter we can work through by hand. It’s a logistic regression model that tracks which words appear in the subject line. The input for “free” is 1 if the subject contains “free” and 0 otherwise. The model outputs a single spam probability for the entire email.
+Our spam filter uses logistic regression. Every word in its vocabulary gets its own binary feature (1 if the word appears in the subject line, 0 otherwise) and its own learned weight.
 
-To calculate the score, we start with the model’s bias and add the learned weight of each word present. Suppose only “free” and “prize” have nonzero weights in this subject.
+The filter multiplies each feature by its weight, adds up the products and the bias, then passes that single score through a sigmoid to get the probability of spam.
+
+Suppose “free” has a weight of 0.6. It contributes 1 × 0.6 = 0.6 to this email’s score. In a subject without “free,” it contributes 0 × 0.6 = 0.
+
+With a bias of −2 and “prize” as the only other word in this subject with a nonzero weight, we get the following score.
 
 | Bias | “free” | “prize” | Total score |
 |---:|---:|---:|---:|
@@ -28,8 +32,14 @@ Then a coworker sends you this.
 
 ![Adding 2 to the weight of “free” raises the prize email’s spam probability from 27% to 73% and the lunch invitation’s from 40% to 83%. The meeting reminder stays at 12%.](./images/01-spam-filter.png)
 
-What happens if we train on both emails together? The prize email pushes the weight of “free” up. The lunch invitation pushes it down. A word like “prize” gets a push from the first email and none from the second.
+We picked “free” and added two points by hand. How would training decide which weights to change, and by how much?
 
-Backpropagation gives us the gradient of the batch loss with respect to each weight. An optimizer uses those gradients to update the weights. The same principle applies when you fine-tune a language model with billions of parameters.
+Let’s go back to the original weights and train on both emails as one batch. We label the prize email as spam and the lunch invitation as legitimate. For each email, a loss function measures how far the prediction is from the label.
 
-But suppose we could trace a model’s mistake to a particular set of weights. Could we edit them directly and leave the rest of the model’s behavior intact?
+Increasing the weight of “free” would lower the loss on the prize email but raise it on the lunch invitation. Increasing the weight of “prize” would help with the first email and leave the second untouched. The word “prize” never appears in the invitation.
+
+We average the two losses and use **backpropagation** to compute how that average changes with each weight. The resulting gradients capture both emails’ contributions. The optimizer then updates the weights once for the whole batch.
+
+We could also have edited “prize” directly. We knew where to look because each weight in our filter has a word attached to it.
+
+Now suppose a language model says the capital of France is Lyon. There’s no weight labeled “capital of France.” **How do we find and edit the relevant weights without retraining the model?**
