@@ -99,15 +99,29 @@ Let’s go back to the original prompt with **no noise**. The E12 we saved came 
 
 Even when “London” ranks first, the model also assigns a probability to “Manchester.” That gives us feedback. We can use backpropagation to ask which way to move each number in delta to make “Manchester” more likely.
 
-We keep the model’s weights frozen, update only delta, and run the prompt again. We repeat this process while also trying to preserve the model’s predictions for a more general prompt like “The UK is a ___.”
+We keep the weights frozen and update only delta. But moving the capital doesn’t change what the UK *is*. Suppose the model originally completed “The UK is a ___” with “country.” We’d still want “country” to be likely after the move.
+
+So as we adjust delta, ROME also checks that second prompt and penalizes large shifts in the probabilities it assigns to possible next words.
 
 Suppose we end up with a delta of `[+1, −2]`. Adding it to `[2, 5]` gives us `[3, 3]`. **That’s where our target vector comes from.** Remove the temporary adjustment and we’re back to `[2, 5]`.
 
 ### 2.3. How Do We Rewrite the MLP’s Weights?
 
-The MLP’s last step multiplies an input vector by a weight matrix. We average the inputs to that matrix across several contexts ending in “the UK” to get a representative input.
+We now know the output we want, `[3, 3]`. What input should make the MLP produce it?
 
-For simplicity, suppose the matrix also produces `[2, 5]` for this average input. We want it to produce `[3, 3]` instead.
+Let’s zoom in on the last multiplication inside layer 12’s MLP. Its output matrix takes a vector computed **inside the MLP** and turns it into the output we just adjusted. We’ll call the vector going into that matrix the *input* for this step.
+
+The words before “UK” affect that input. To avoid relying on a single phrasing, we can run several prompts and record one vector per prompt, always at the “UK” position. Here’s a two-dimensional example.
+
+| Prompt | Input to the MLP’s output matrix at “UK” |
+|---|---|
+| The capital of the **UK** | `[1, 2]` |
+| On a map of the **UK** | `[3, 4]` |
+| Average, one coordinate at a time | `[2, 3]` |
+
+[ROME uses this average](https://github.com/kmeng01/rome/blob/main/rome/compute_u.py) to represent the UK across prompts. We’re averaging two versions of the same token’s internal representation. The other words influence those vectors through attention, but we don’t include their vectors in the average.
+
+Suppose the matrix currently maps `[2, 3]` to `[2, 5]`. To reach `[3, 3]`, we need the output to change by `[+1, −2]`.
 
 Adding that correction to every output could change unrelated answers, too. ROME therefore calculates a *rank-one update* to the matrix. Here’s the intuition. Each row of the matrix produces one output number. ROME adds a pattern of weights to the first row that produces +1 for our UK input. It subtracts twice that same pattern from the second row to produce the −2 adjustment. Reusing one pattern across rows is what makes the update rank one.
 
