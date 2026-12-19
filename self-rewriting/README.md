@@ -149,9 +149,13 @@ At layer 8, the arrow goes from `[2, 2]` to `[5, 6]`. That gives us a direction 
 
 The two group averages are farther apart at layer 9. Does that mean editing layer 9 will do more to prevent repetition?
 
-**Not necessarily.** The longer arrow makes layer 9 worth testing. But layer 9 might simply react to the repetition that’s already in the answer. In that case, editing it may do little to prevent the loop from starting.
+**Not necessarily.** In our example, the answers that repeat are also much longer. What if layer 9’s arrow mainly reflects answer length?
 
-We can start with just two layers. We make two copies of the original model and apply the same strength of edit to each. In one copy, we weaken the signal along layer 8’s arrow. In the other, we do the same at layer 9.
+We can check by comparing two answers of the same length to our tip question. Suppose both use 50 tokens. One explains how to find 10% and 5% of the bill and add them together. The other repeats the same calculation until it hits the 50-token limit.
+
+If both land near the orange “Repeats” group at layer 9, we have a reason to be cautious. Weakening that signal might cut short a useful explanation just as easily as it cuts short a loop.
+
+So how do we decide between layers 8 and 9? We make two copies of the original model and apply the same strength of edit to each. In one copy, we weaken the signal along layer 8’s arrow. In the other, we do the same at layer 9.
 
 Then we give all three models the same practice questions. If the layer 8 edit reduces repetition and preserves accuracy while the layer 9 edit makes no difference, we’d pick layer 8, even though its arrow is shorter.
 
