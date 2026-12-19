@@ -105,32 +105,6 @@ So as we adjust delta, ROME also checks that second prompt and penalizes large s
 
 Suppose we end up with a delta of `[+1, −2]`. Adding it to `[2, 5]` gives us `[3, 3]`. Remove the temporary adjustment and we’re back to `[2, 5]`.
 
-### 2.3. How Do We Rewrite the MLP’s Weights?
+To make the change last, ROME applies a *rank-one update* to the MLP’s output weight matrix. The goal is for the MLP to produce `[3, 3]` on its own for the UK example while changing its outputs for other inputs as little as possible. We’ll unpack rank-one updates in Section 4.
 
-We now know the output we want, `[3, 3]`. What input should make the MLP produce it?
-
-Let’s zoom in on the last multiplication inside layer 12’s MLP. Its output matrix takes a vector computed **inside the MLP** and turns it into the output we just adjusted. We’ll call the vector going into that matrix the *input* for this step.
-
-Let’s follow “UK” through the model. By the end of layer 11, its hidden state already reflects the words that came before it. In our example, layer 12’s self-attention updates that representation further. The MLP then transforms it into the vector that feeds its output matrix.
-
-That’s why the same token can give us different vectors in different prompts. To avoid relying on a single phrasing, we record the input to that matrix at the “UK” position in each prompt. Here’s a two-dimensional example.
-
-| Prompt | Input to the MLP’s output matrix at “UK” |
-|---|---|
-| The capital of the **UK** | `[1, 2]` |
-| On a map of the **UK** | `[3, 4]` |
-| Average, one coordinate at a time | `[2, 3]` |
-
-[ROME uses this average](https://github.com/kmeng01/rome/blob/main/rome/compute_u.py) to represent the UK across prompts. We’re averaging two versions of the same token’s internal representation. The other words influence those vectors through attention, but we don’t include their vectors in the average.
-
-Suppose the matrix currently maps `[2, 3]` to `[2, 5]`. To reach `[3, 3]`, we need the output to change by `[+1, −2]`.
-
-Adding that correction to every output could change unrelated answers, too. ROME therefore calculates a *rank-one update* to the matrix. Here’s the intuition. Each row of the matrix produces one output number. ROME adds a pattern of weights to the first row that produces +1 for our UK input. It subtracts twice that same pattern from the second row to produce the −2 adjustment. Reusing one pattern across rows is what makes the update rank one.
-
-Many patterns could do this for the UK. ROME uses statistics from other inputs to choose one that disturbs their outputs as little as possible.
-
-The next time we run the model, the same matrix multiplication includes the correction. We can now test whether the edit also works when we rephrase the question and whether the model still gets the UK’s currency right.
-
-The team later developed [MEMIT](https://memit.baulab.info/) to spread updates across several layers and edit thousands of facts at once.
-
-What if our model works out the right answer, then repeats the same reasoning until it runs out of tokens? How do we locate a behavior that shows up across many unrelated questions?
+We knew exactly which answer we wanted when we changed “London” to “Manchester.” But what if our model works out the right answer, then repeats the same reasoning until it runs out of tokens? How do we locate a behavior that shows up across many unrelated questions?
