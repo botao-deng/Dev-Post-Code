@@ -149,11 +149,11 @@ At layer 8, the arrow goes from `[2, 2]` to `[5, 6]`. That gives us a direction 
 
 The two group averages are farther apart at layer 9. Does that mean editing layer 9 will do more to prevent repetition?
 
-Look at the second answer to our tip question. The calculation `0.15 × 80 = 12` appears three times. We included the tokens from all three copies when we computed the average. If layer 9 responds strongly to repeated text, that alone could explain the longer arrow.
+Imagine we pause the model just after it calculates the tip correctly. Will it give us the answer or start the calculation all over again?
 
-**Can we use that difference to stop the model from repeating the calculation?** To find out, we need to change the model and let it generate a new answer.
+Our graph can’t tell us what happened at that moment. We averaged over the **entire response**, including any tokens generated after the loop began. Layer 9’s longer arrow could simply mean it reacts strongly to text that’s already repeating.
 
-We can try two edits. In one copy of the model, we weaken the contribution along layer 8’s arrow. In a second copy, we do the same at layer 9 using its own arrow. We give both copies and the original model the same practice questions. We look for fewer loops while checking that the model still gets the answers right.
+To see which edit actually prevents loops, let’s test both layers separately. In one copy of the model, we weaken the contribution along layer 8’s arrow. In a second copy, we do the same at layer 9 using its own arrow. We give both copies and the original model the same practice questions. We look for fewer loops while checking that the model still gets the answers right.
 
 [Figure 27 of the self-rewriting paper](https://arxiv.org/pdf/2611.21885#page=49) shows why it’s worth testing several layers. The model grouped answers by whether they finished before the token limit, so even long answers without repetition could end up in the unfinished group. The two group averages were farthest apart in late layers, yet edits at layers 56 and 48 often hurt accuracy. An edit at layer 8 improved accuracy in all three practice tests.
 
