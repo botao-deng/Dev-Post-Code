@@ -105,7 +105,7 @@ So as we adjust delta, ROME also checks that second prompt and penalizes large s
 
 Suppose we end up with a delta of `[+1, −2]`. Adding it to `[2, 5]` gives us `[3, 3]`. Remove the temporary adjustment and we’re back to `[2, 5]`.
 
-To make the change last, ROME applies a *rank-one update* to the MLP’s output weight matrix. The goal is for the MLP to produce `[3, 3]` on its own for the UK example while changing its outputs for other inputs as little as possible.
+So far, we’ve used backpropagation only to find delta. **The model’s weights are still unchanged.** ROME now uses the desired output to calculate a separate, *rank-one update* to the MLP’s output weight matrix. The goal is for the MLP to produce `[3, 3]` on its own for the UK example while changing its outputs for other inputs as little as possible.
 
 In Section 2, we saw how to edit **a single fact**. In our fictional scenario, we wanted the model to answer “Manchester” instead of “London” whenever we asked about the UK’s capital.
 
@@ -125,7 +125,7 @@ We ask our model the same question twice. How much should we tip on an \$80 bill
 
 Both attempts get the math right. We want to prevent the loop, whatever the answer happens to be.
 
-### What do the repeating responses have in common?
+### 3.1. What Do the Repeating Responses Have in Common?
 
 Suppose we also get one of each kind of answer when we solve an equation and convert miles to kilometers. How do we compare six answers of different lengths?
 
@@ -145,7 +145,7 @@ We repeat this at each layer. Now we have **one vector per response per layer**.
 
 At layer 8, the arrow goes from `[2, 2]` to `[5, 6]`. That gives us a direction to test, `[3, 4]`. At layer 9, the arrow goes six units right and eight units up. In this example, it’s twice as long.
 
-### How do we choose which layer to edit?
+### 3.2. How Do We Choose Which Layer to Edit?
 
 The two group averages are farther apart at layer 9. Does that mean editing layer 9 will do more to prevent repetition?
 
@@ -155,7 +155,9 @@ We can check by comparing two answers of the same length to our tip question. Su
 
 If both land near the orange “Repeats” group at layer 9, we have a reason to be cautious. Weakening that signal might cut short a useful explanation just as easily as it cuts short a loop.
 
-So how do we decide between layers 8 and 9? We make two copies of the original model and apply the same strength of edit to each. In one copy, we weaken the signal along layer 8’s arrow. In the other, we do the same at layer 9.
+So how do we decide between layers 8 and 9? For each token, we can measure how much of the layer’s contribution points along the arrow in its plot. **What happens if we reduce that amount by 5%, as the self-rewriting paper did in one experiment?**
+
+We make two copies of the model. We apply this change only at layer 8 in the first copy and only at layer 9 in the second. We’ll work through the calculation in Section 3.3.
 
 Then we give all three models the same practice questions. If the layer 8 edit reduces repetition and preserves accuracy while the layer 9 edit makes no difference, we’d pick layer 8, even though its arrow is shorter.
 
@@ -165,25 +167,38 @@ Figure 27 from the self-rewriting paper shows why it’s worth testing several l
 
 <p align="center"><em>Figure 27, reproduced from Jiajun Fan et al., <a href="https://arxiv.org/pdf/2611.21885v3#page=49">Language Models Can Rewrite Their Own Weights</a> (2026), p. 49.</em></p>
 
-### How does the arrow turn into a weight change?
+### 3.3. How Do We Turn the Arrow Into a Weight Change?
 
-In Section 2, we wanted a specific MLP output for one input. Here, we want to weaken one direction across many inputs.
+In Section 2.2, we knew which word we wanted the model to predict. Here, the right answer changes with every question. What we have instead is a pattern shared by the responses that repeat.
 
-Recall that **the hidden state is the full layer’s output**. In our example, layer 8 adds two contributions to the incoming vector, one from attention and one from the MLP. Both can push the hidden state along our arrow. The paper edited both output matrices. Let’s work through the MLP’s.
+Look back at layer 8. The arrow from the answers that finish to the answers that repeat points in the direction `[3, 4]`. If a layer keeps pushing the model’s hidden state in that direction, could a slightly smaller push make it easier to finish? That’s the hypothesis we’re testing.
 
-Suppose the last matrix in our MLP has two columns. When its input is `[1, 1]`, we take one copy of each column and add them together.
+**What exactly gets smaller?** The hidden state is the output of the whole layer at one token position. In our example, layer 8 takes the incoming hidden state and adds contributions from attention and the MLP. Let’s focus on what the MLP adds for one token.
 
-| | First column | Second column | Output for `[1, 1]` |
+Imagine rotating the plot until our arrow points horizontally to the right. Now we can describe the MLP’s contribution in two parts. Suppose it moves us 5 units to the right and 2 units down.
+
+| MLP contribution | Along the arrow | Perpendicular to it |
+|---|---:|---:|
+| Before the edit | 5 | −2 |
+| After the edit | 4.75 | −2 |
+
+We reduced the horizontal part by 5% and left the vertical part alone. That horizontal part is the *projection* onto our arrow. For a token with no movement along the arrow, the edit changes nothing. If the movement points in the opposite direction, we shrink its magnitude by 5% too.
+
+**How do we make that happen for every token?** The MLP’s output is a weighted sum of the columns of its output matrix. So we can apply the same rule to each column once, before we run the model.
+
+Back in the original coordinates, suppose our matrix has two columns. We’ve picked numbers that make the arithmetic easy to check.
+
+| Column | Original weights | Edited weights | Why? |
 |---|---|---|---|
-| Original | `[4, −3]` | `[3, 4]` | `[7, 1]` |
-| Edited | `[4, −3]` | `[2.85, 3.8]` | `[6.85, 0.8]` |
+| First | `[4, −3]` | `[4, −3]` | Perpendicular to the arrow |
+| Second | `[3, 4]` | `[2.85, 3.8]` | Entirely along the arrow, so we multiply by 0.95 |
 
-We chose these numbers so we can see the edit by eye. The first column is perpendicular to our arrow (their dot product is 4 × 3 − 3 × 4 = 0), so we leave it alone. The second points exactly along the arrow, so we shrink it by 5%, the strength tested in the paper.
+We can now reproduce the example above. Suppose the input to this matrix is `[0.4, 1]`. We take 0.4 times the first column and one copy of the second. In our rotated view, the first column points 5 units down, so it contributes 2 units down. The second points 5 units right. After the edit, we still move 2 units down, but only 4.75 units right.
 
-What if a column points somewhere in between? We split it into a part along the arrow (its *projection*) and a part perpendicular to it. We shrink only the projection. Every column changes by some multiple of the same vector, which makes this a **rank-one update**.
+For a column pointing somewhere in between, we shrink only its projection. Every adjustment is a multiple of the same vector, `[3, 4]`. That’s what makes the change to the matrix a **rank-one update**.
 
-For input `[1, 0]`, only the unchanged first column contributes. For `[0, 1]`, we get the full change to the second column.
+In the paper, the model applied this rule to both the MLP and attention output matrices. Once we’ve chosen the direction and the percentage, we can calculate the new weights directly, without backpropagation.
 
-Finally, we check whether the model repeats itself less on fresh questions and still solves problems that require long answers.
+A 5% reduction in the projection tells us exactly how we changed the matrix. It tells us nothing yet about how often the model will repeat itself. For that, we need to test the edited model on fresh questions, including ones that require long solutions.
 
 So far, we’ve designed the experiments and decided which edits to keep. Could another language model do that work for us?
