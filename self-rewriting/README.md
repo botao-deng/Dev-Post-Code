@@ -149,11 +149,11 @@ At layer 8, the arrow goes from `[2, 2]` to `[5, 6]`. That gives us a direction 
 
 The two group averages are farther apart at layer 9. Does that mean editing layer 9 will do more to prevent repetition?
 
-Imagine we pause the model just after it calculates the tip correctly. Will it give us the answer or start the calculation all over again?
+**Not necessarily.** The longer arrow makes layer 9 worth testing. But layer 9 might simply react to the repetition that’s already in the answer. In that case, editing it may do little to prevent the loop from starting.
 
-Our graph can’t tell us what happened at that moment. We averaged over the **entire response**, including any tokens generated after the loop began. Layer 9’s longer arrow could simply mean it reacts strongly to text that’s already repeating.
+We can start with just two layers. We make two copies of the original model and apply the same strength of edit to each. In one copy, we weaken the signal along layer 8’s arrow. In the other, we do the same at layer 9.
 
-To see which edit actually prevents loops, let’s test both layers separately. In one copy of the model, we weaken the contribution along layer 8’s arrow. In a second copy, we do the same at layer 9 using its own arrow. We give both copies and the original model the same practice questions. We look for fewer loops while checking that the model still gets the answers right.
+Then we give all three models the same practice questions. If the layer 8 edit reduces repetition and preserves accuracy while the layer 9 edit makes no difference, we’d pick layer 8, even though its arrow is shorter.
 
 [Figure 27 of the self-rewriting paper](https://arxiv.org/pdf/2611.21885#page=49) shows why it’s worth testing several layers. The model grouped answers by whether they finished before the token limit, so even long answers without repetition could end up in the unfinished group. The two group averages were farthest apart in late layers, yet edits at layers 56 and 48 often hurt accuracy. An edit at layer 8 improved accuracy in all three practice tests.
 
