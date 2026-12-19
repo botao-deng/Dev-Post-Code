@@ -127,34 +127,51 @@ Both attempts get the math right. We want to prevent the loop, whatever the answ
 
 ### What do the repeating responses have in common?
 
-Suppose we see the same pattern when solving an equation and converting miles to kilometers. We now have three questions, each with one answer that finishes and one that repeats until it runs out of tokens.
+Suppose we also get one of each kind of answer when we solve an equation and convert miles to kilometers. How do we compare six answers of different lengths?
 
-How do we compare two answers of such different lengths?
+Recall the table in Section 2. **A hidden state is the output of a complete Transformer layer at one token position.** If our answer has three tokens, each layer gives us three vectors.
 
-Suppose the model generates our first answer, `$12.`, in three tokens. We’ll look at one layer, say layer 8, and write down the hidden state for each **answer token**. We leave out the question itself.
-
-For simplicity, let’s give each vector just two numbers.
+Suppose the model generates `$12.` in three tokens. Let’s look at layer 8 for now. We’ll come back to how we choose a layer. We leave out the question itself and use two numbers per vector so we can plot them.
 
 | Answer token | `$` | `12` | `.` |
 |---|---|---|---|
 | Layer 8 hidden state | `[1, 2]` | `[2, 4]` | `[3, 3]` |
 
-The first numbers (1, 2, 3) average to 2. The second numbers (2, 4, 3) average to 3. So we can represent the whole answer with **one vector, `[2, 3]`**.
+The first numbers (1, 2, 3) average to 2. The second numbers (2, 4, 3) average to 3. That gives us `[2, 3]` for the short answer. Even if the long answer runs to 500 tokens, averaging its 500 vectors gives us a single point, too.
 
-We do the same for the long answer, averaging over all its answer tokens. Each answer gets one point on the graph, regardless of its length.
-
-With three questions and two answers per question, we get six points (open circles). We average the three points in each group to get the two filled circles.
+We repeat this at each layer. Now we have **one vector per response per layer**. Here are our six responses at layer 8. Each open circle represents one answer. Each filled circle is the average of the three answers in its group.
 
 ![The average moves three units right and four units up from the responses that finish to the ones that repeat.](./images/03-behavior-direction.png)
 
-The arrow from `[2, 2]` to `[5, 6]` points three units right and four units up. That gives us a direction to test. It could also reflect something else the repeating responses have in common, like their length.
+Going from `[2, 2]` to `[5, 6]` takes us three units right and four units up. That difference, `[3, 4]`, gives us a direction to test at layer 8. Draw the same plot for layer 9 and the arrow might point somewhere else.
 
-### What happens if we weaken that direction?
+### How do we choose which layer to edit?
 
-Let’s start with the MLP’s output in that layer. Imagine drawing the output vector and measuring its shadow along the arrow. That shadow is its *projection*.
+Why not pick the layer with the biggest gap? After ten rounds of “Let’s double-check,” that layer might simply be registering repetition already in the text. Editing it might do little to prevent the next loop.
 
-Let’s try shrinking that projection by 5%, leaving the part perpendicular to the arrow unchanged. We can build this operation into the MLP’s output matrix with a **rank-one update**. The same correction direction applies to every output. How much we subtract depends on how far each output extends along it.
+We can test this. Starting from the original weights each time, we edit one layer using its own arrow. We give both models the same practice questions and count loops **and** correct answers. Stopping halfway through every calculation would eliminate loops, too.
 
-Now we give both versions the same fresh questions. Does the edited model repeat itself less often? Does it still get the answers right?
+In [Figure 27 of the self-rewriting paper](https://arxiv.org/pdf/2611.21885#page=49), the model compared finished answers with those that hit the token limit, a broader category that includes long answers without loops. The biggest differences appeared in late layers, yet edits at layers 56 and 48 often hurt accuracy. An edit at layer 8 helped in all three paired tests.
 
-So far, we’ve chosen the layer, the direction, and the strength of the edit ourselves. Could another language model run those experiments for us?
+### How does the arrow turn into a weight change?
+
+In Section 2, we wanted a specific MLP output for one input. Here, we want to weaken one direction across many inputs.
+
+Recall that **the hidden state is the full layer’s output**. In our example, layer 8 adds two contributions to the incoming vector, one from attention and one from the MLP. Both can push the hidden state along our arrow. The paper edited both output matrices. Let’s work through the MLP’s.
+
+Suppose the last matrix in our MLP has two columns. When its input is `[1, 1]`, we take one copy of each column and add them together.
+
+| | First column | Second column | Output for `[1, 1]` |
+|---|---|---|---|
+| Original | `[4, −3]` | `[3, 4]` | `[7, 1]` |
+| Edited | `[4, −3]` | `[2.85, 3.8]` | `[6.85, 0.8]` |
+
+We chose these numbers so we can see the edit by eye. The first column is perpendicular to our arrow (their dot product is 4 × 3 − 3 × 4 = 0), so we leave it alone. The second points exactly along the arrow, so we shrink it by 5%, the strength tested in the paper.
+
+What if a column points somewhere in between? We split it into a part along the arrow (its *projection*) and a part perpendicular to it. We shrink only the projection. Every column changes by some multiple of the same vector, which makes this a **rank-one update**.
+
+For input `[1, 0]`, only the unchanged first column contributes. For `[0, 1]`, we get the full change to the second column.
+
+Finally, we check whether the model repeats itself less on fresh questions and still solves problems that require long answers.
+
+So far, we’ve designed the experiments and decided which edits to keep. Could another language model do that work for us?
