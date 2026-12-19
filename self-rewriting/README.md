@@ -60,7 +60,7 @@ Suppose our tokenizer gives us six tokens, one per word. The model converts each
 
 Let’s save them in a table. Each cell holds one vector. Column E tracks “UK” from its input embedding (E0) through the layers. The model uses the final vector in column F to predict the next token.
 
-| Stage | The | capital | of | the | UK | is |
+| Stage | A (The) | B (capital) | C (of) | D (the) | E (UK) | F (is) |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
 | Input embeddings | A0 | B0 | C0 | D0 | **E0** | F0 |
 | After layer 1 | A1 | B1 | C1 | D1 | **E1** | F1 |
@@ -78,12 +78,12 @@ Now we add random noise to a copy of E0. Through attention, “is” can pick up
 2. We start over with the same noisy input. This time we leave E1 alone and restore only E2.
 3. We continue down column E, restoring one cell per run. We can test the other columns the same way.
 
-Here are two illustrative results. Assume the model has more than 12 layers so later layers can still pass information from “UK” to “is.”
+Here are two illustrative results.
 
 | Run | What we restore | Probability of “London” |
 |---|---|---:|
-| Original input | Nothing | 90% |
-| Noisy input | Nothing | 10% |
+| Original input | N/A | 90% |
+| Noisy input | None | 10% |
 | Same noisy input | E8 only | 12% |
 | Same noisy input | E12 only | 75% |
 
