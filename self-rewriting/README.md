@@ -184,16 +184,20 @@ Imagine rotating the plot until our arrow points horizontally to the right. Now 
 
 We reduced the horizontal part by 5% and left the vertical part alone. That horizontal part is the *projection* onto our arrow. For a token with no movement along the arrow, the edit changes nothing. If the movement points in the opposite direction, we shrink its magnitude by 5% too.
 
-**How do we make that happen for every token?** The MLP’s output is a weighted sum of the columns of its output matrix. So we can apply the same rule to each column once, before we run the model.
+**How do we make that happen for every token?** Let’s look at the MLP’s final multiplication for one token, back in the original coordinates. Suppose two neurons feed into this step and their activations are `[0.4, 1]`. We’ll leave out the bias.
 
-Back in the original coordinates, suppose our matrix has two columns. We’ve picked numbers that make the arithmetic easy to check.
+Each **row** gives us the weights we use to calculate one output. Each **column** shows how one neuron contributes to both outputs. We can do the same calculation either way.
+
+![By rows, we calculate each output separately. By columns, we add 0.4 times the first column to 1 times the second. Both give us 4.6 and 2.8.](./images/03-mlp-rows-and-columns.png)
+
+Why look at columns? Every token uses the same columns, even when the activations change. If we shrink each column’s projection onto the arrow by 5%, the projection of their weighted sum shrinks by 5% too.
 
 | Column | Original weights | Edited weights | Why? |
 |---|---|---|---|
 | First | `[4, −3]` | `[4, −3]` | Perpendicular to the arrow |
 | Second | `[3, 4]` | `[2.85, 3.8]` | Entirely along the arrow, so we multiply by 0.95 |
 
-We can now reproduce the example above. Suppose the input to this matrix is `[0.4, 1]`. We take 0.4 times the first column and one copy of the second. In our rotated view, the first column points 5 units down, so it contributes 2 units down. The second points 5 units right. After the edit, we still move 2 units down, but only 4.75 units right.
+In our rotated view, the first column points 5 units down. Multiplying by 0.4 gives us 2 units down. The second column contributes all the rightward movement, so editing it takes us from 5 units right to 4.75, just as in the first table.
 
 For a column pointing somewhere in between, we shrink only its projection. Every adjustment is a multiple of the same vector, `[3, 4]`. That’s what makes the change to the matrix a **rank-one update**.
 
