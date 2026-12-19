@@ -105,6 +105,10 @@ So as we adjust delta, ROME also checks that second prompt and penalizes large s
 
 Suppose we end up with a delta of `[+1, −2]`. Adding it to `[2, 5]` gives us `[3, 3]`. Remove the temporary adjustment and we’re back to `[2, 5]`.
 
-To make the change last, ROME applies a *rank-one update* to the MLP’s output weight matrix. The goal is for the MLP to produce `[3, 3]` on its own for the UK example while changing its outputs for other inputs as little as possible. We’ll unpack rank-one updates in Section 4.
+To make the change last, ROME applies a *rank-one update* to the MLP’s output weight matrix. The goal is for the MLP to produce `[3, 3]` on its own for the UK example while changing its outputs for other inputs as little as possible.
 
-We knew exactly which answer we wanted when we changed “London” to “Manchester.” But what if our model works out the right answer, then repeats the same reasoning until it runs out of tokens? How do we locate a behavior that shows up across many unrelated questions?
+In Section 2, we saw how to edit **a single fact**. In our fictional scenario, we wanted the model to answer “Manchester” instead of “London” whenever we asked about the UK’s capital.
+
+In Section 3, we’ll explore how to change **a behavior that shows up across many different questions**. Imagine we ask it to calculate a tip. It gets the right amount, then repeats the calculation until it runs out of space for a final answer. We see the same thing when we ask it to solve an equation or convert miles to kilometers.
+
+We’ll look for what these unfinished responses have in common inside the model, then see how a small change to its weights could help it stop repeating itself and give us the answer.
