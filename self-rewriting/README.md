@@ -118,7 +118,7 @@ We’ll look for what these unfinished responses have in common inside the model
 We ask our model the same question twice. How much should we tip on an \$80 bill at 15%?
 
 > **First attempt**  
-> 10% is \$8 and 5% is \$4. That gives us a tip of \$12.
+> \$12.
 
 > **Second attempt**  
 > 0.15 × 80 = 12. Let’s double-check. 0.15 × 80 = 12. Let’s double-check. 0.15 × 80 = 12. …
@@ -129,9 +129,21 @@ Both attempts get the math right. We want to prevent the loop, whatever the answ
 
 Suppose we see the same pattern when solving an equation and converting miles to kilometers. We now have three questions, each with one answer that finishes and one that repeats until it runs out of tokens.
 
-Remember the table of hidden states in Section 2? We’ll pick one layer and average its vectors across the tokens in each response. That gives us **one vector per response**. Then we average the three response vectors in each group.
+How do we compare two answers of such different lengths?
 
-Here’s a two-dimensional illustration.
+Suppose the model generates our first answer, `$12.`, in three tokens. We’ll look at one layer, say layer 8, and write down the hidden state for each **answer token**. We leave out the question itself.
+
+For simplicity, let’s give each vector just two numbers.
+
+| Answer token | `$` | `12` | `.` |
+|---|---|---|---|
+| Layer 8 hidden state | `[1, 2]` | `[2, 4]` | `[3, 3]` |
+
+The first numbers (1, 2, 3) average to 2. The second numbers (2, 4, 3) average to 3. So we can represent the whole answer with **one vector, `[2, 3]`**.
+
+We do the same for the long answer, averaging over all its answer tokens. Each answer gets one point on the graph, regardless of its length.
+
+With three questions and two answers per question, we get six points (open circles). We average the three points in each group to get the two filled circles.
 
 ![The average moves three units right and four units up from the responses that finish to the ones that repeat.](./images/03-behavior-direction.png)
 
