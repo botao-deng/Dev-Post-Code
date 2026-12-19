@@ -103,7 +103,7 @@ We keep the weights frozen and update only delta. But moving the capital doesn�
 
 So as we adjust delta, ROME also checks that second prompt and penalizes large shifts in the probabilities it assigns to possible next words.
 
-Suppose we end up with a delta of `[+1, −2]`. Adding it to `[2, 5]` gives us `[3, 3]`. **That’s where our target vector comes from.** Remove the temporary adjustment and we’re back to `[2, 5]`.
+Suppose we end up with a delta of `[+1, −2]`. Adding it to `[2, 5]` gives us `[3, 3]`. Remove the temporary adjustment and we’re back to `[2, 5]`.
 
 ### 2.3. How Do We Rewrite the MLP’s Weights?
 
