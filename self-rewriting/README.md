@@ -112,3 +112,37 @@ In Section 2, we saw how to edit **a single fact**. In our fictional scenario, w
 In Section 3, we’ll explore how to change **a behavior that shows up across many different questions**. Imagine we ask it to calculate a tip. It gets the right amount, then repeats the calculation until it runs out of space for a final answer. We see the same thing when we ask it to solve an equation or convert miles to kilometers.
 
 We’ll look for what these unfinished responses have in common inside the model, then see how a small change to its weights could help it stop repeating itself and give us the answer.
+
+## 3. How Can We Change a Model’s Behavior Across Many Questions?
+
+We ask our model the same question twice. How much should we tip on an \$80 bill at 15%?
+
+> **First attempt**  
+> 10% is \$8 and 5% is \$4. That gives us a tip of \$12.
+
+> **Second attempt**  
+> 0.15 × 80 = 12. Let’s double-check. 0.15 × 80 = 12. Let’s double-check. 0.15 × 80 = 12. …
+
+Both attempts get the math right. We want to prevent the loop, whatever the answer happens to be.
+
+### What do the repeating responses have in common?
+
+Suppose we see the same pattern when solving an equation and converting miles to kilometers. We now have three questions, each with one answer that finishes and one that repeats until it runs out of tokens.
+
+Remember the table of hidden states in Section 2? We’ll pick one layer and average its vectors across the tokens in each response. That gives us **one vector per response**. Then we average the three response vectors in each group.
+
+Here’s a two-dimensional illustration.
+
+![The average moves three units right and four units up from the responses that finish to the ones that repeat.](./images/03-behavior-direction.png)
+
+The arrow from `[2, 2]` to `[5, 6]` points three units right and four units up. That gives us a direction to test. It could also reflect something else the repeating responses have in common, like their length.
+
+### What happens if we weaken that direction?
+
+Let’s start with the MLP’s output in that layer. Imagine drawing the output vector and measuring its shadow along the arrow. That shadow is its *projection*.
+
+Let’s try shrinking that projection by 5%, leaving the part perpendicular to the arrow unchanged. We can build this operation into the MLP’s output matrix with a **rank-one update**. The same correction direction applies to every output. How much we subtract depends on how far each output extends along it.
+
+Now we give both versions the same fresh questions. Does the edited model repeat itself less often? Does it still get the answers right?
+
+So far, we’ve chosen the layer, the direction, and the strength of the edit ourselves. Could another language model run those experiments for us?
