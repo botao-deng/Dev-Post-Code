@@ -143,15 +143,19 @@ We repeat this at each layer. Now we have **one vector per response per layer**.
 
 ![The average moves three units right and four units up from the responses that finish to the ones that repeat.](./images/03-behavior-direction.png)
 
-Going from `[2, 2]` to `[5, 6]` takes us three units right and four units up. That difference, `[3, 4]`, gives us a direction to test at layer 8. Draw the same plot for layer 9 and the arrow might point somewhere else.
+Going from `[2, 2]` to `[5, 6]` takes us three units right and four units up. That difference, `[3, 4]`, gives us a direction to test at layer 8.
 
 ### How do we choose which layer to edit?
 
-Why not pick the layer with the biggest gap? After ten rounds of “Let’s double-check,” that layer might simply be registering repetition already in the text. Editing it might do little to prevent the next loop.
+Let’s draw the same graph for layer 9 using the same six answers. Again, one filled circle represents the average of the three answers that finish. The other represents the average of the three that repeat.
 
-We can test this. Starting from the original weights each time, we edit one layer using its own arrow. We give both models the same practice questions and count loops **and** correct answers. Stopping halfway through every calculation would eliminate loops, too.
+Suppose the arrow connecting those two averages is twice as long at layer 9 as it was at layer 8. Should we edit layer 9 first?
 
-In [Figure 27 of the self-rewriting paper](https://arxiv.org/pdf/2611.21885#page=49), the model compared finished answers with those that hit the token limit, a broader category that includes long answers without loops. The biggest differences appeared in late layers, yet edits at layers 56 and 48 often hurt accuracy. An edit at layer 8 helped in all three paired tests.
+Think back to our tip calculation. By the time we average the hidden states for the second answer, the model has already written “0.15 × 80 = 12” several times. The longer arrow might reflect the repeated text itself. **What we want to know is whether changing that layer makes the model less likely to repeat the calculation in the first place.**
+
+We can try two edits. In one copy of the model, we weaken the contribution along layer 8’s arrow. In a second copy, we do the same at layer 9 using its own arrow. We give both copies and the original model the same practice questions. We look for fewer loops while checking that the model still gets the answers right.
+
+[Figure 27 of the self-rewriting paper](https://arxiv.org/pdf/2611.21885#page=49) shows why it’s worth testing several layers. The model grouped answers by whether they finished before the token limit, so even long answers without repetition could end up in the unfinished group. The two group averages were farthest apart in late layers, yet edits at layers 56 and 48 often hurt accuracy. An edit at layer 8 improved accuracy in all three practice tests.
 
 ### How does the arrow turn into a weight change?
 
