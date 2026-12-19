@@ -139,19 +139,19 @@ Suppose the model generates `$12.` in three tokens. Let’s look at layer 8 for 
 
 The first numbers (1, 2, 3) average to 2. The second numbers (2, 4, 3) average to 3. That gives us `[2, 3]` for the short answer. Even if the long answer runs to 500 tokens, averaging its 500 vectors gives us a single point, too.
 
-We repeat this at each layer. Now we have **one vector per response per layer**. Here are our six responses at layer 8. Each open circle represents one answer. Each filled circle is the average of the three answers in its group.
+We repeat this at each layer. Now we have **one vector per response per layer**. Let’s plot the same six answers at layers 8 and 9. Each open circle represents one answer. Each filled circle marks the average of the three answers in its group.
 
-![The average moves three units right and four units up from the responses that finish to the ones that repeat.](./images/03-behavior-direction.png)
+![The arrow between the two group averages goes from (2, 2) to (5, 6) at layer 8 and from (2, 2) to (8, 10) at layer 9. Both plots use the same scale.](./images/03-behavior-direction.png)
 
-Going from `[2, 2]` to `[5, 6]` takes us three units right and four units up. That difference, `[3, 4]`, gives us a direction to test at layer 8.
+At layer 8, the arrow goes from `[2, 2]` to `[5, 6]`. That gives us a direction to test, `[3, 4]`. At layer 9, the arrow goes six units right and eight units up. In this example, it’s twice as long.
 
 ### How do we choose which layer to edit?
 
-Let’s draw the same graph for layer 9 using the same six answers. Again, one filled circle represents the average of the three answers that finish. The other represents the average of the three that repeat.
+The two group averages are farther apart at layer 9. Does that mean editing layer 9 will do more to prevent repetition?
 
-Suppose the arrow connecting those two averages is twice as long at layer 9 as it was at layer 8. Should we edit layer 9 first?
+Look at the second answer to our tip question. The calculation `0.15 × 80 = 12` appears three times. We included the tokens from all three copies when we computed the average. If layer 9 responds strongly to repeated text, that alone could explain the longer arrow.
 
-Think back to our tip calculation. By the time we average the hidden states for the second answer, the model has already written “0.15 × 80 = 12” several times. The longer arrow might reflect the repeated text itself. **What we want to know is whether changing that layer makes the model less likely to repeat the calculation in the first place.**
+**Can we use that difference to stop the model from repeating the calculation?** To find out, we need to change the model and let it generate a new answer.
 
 We can try two edits. In one copy of the model, we weaken the contribution along layer 8’s arrow. In a second copy, we do the same at layer 9 using its own arrow. We give both copies and the original model the same practice questions. We look for fewer loops while checking that the model still gets the answers right.
 
