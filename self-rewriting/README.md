@@ -82,8 +82,8 @@ Here are two illustrative results.
 
 | Run | What we restore | Probability of “London” |
 |---|---|---:|
-| Original input | N/A | 90% |
-| Noisy input | None | 10% |
+| Original input | - | 90% |
+| Noisy input | - | 10% |
 | Same noisy input | E8 only | 12% |
 | Same noisy input | E12 only | 75% |
 
