@@ -159,7 +159,11 @@ So how do we decide between layers 8 and 9? We make two copies of the original m
 
 Then we give all three models the same practice questions. If the layer 8 edit reduces repetition and preserves accuracy while the layer 9 edit makes no difference, we’d pick layer 8, even though its arrow is shorter.
 
-[Figure 27 of the self-rewriting paper](https://arxiv.org/pdf/2611.21885#page=49) shows why it’s worth testing several layers. The model grouped answers by whether they finished before the token limit, so even long answers without repetition could end up in the unfinished group. The two group averages were farthest apart in late layers, yet edits at layers 56 and 48 often hurt accuracy. An edit at layer 8 improved accuracy in all three practice tests.
+Figure 27 from the self-rewriting paper shows why it’s worth testing several layers. The model grouped answers by whether they finished before the token limit, so even long answers without repetition could end up in the unfinished group. The two group averages were farthest apart in late layers, yet edits at layers 56 and 48 often hurt accuracy. The final layer 8 edit improved accuracy in all three practice tests.
+
+![Figure 27. Most late-layer edits reduced accuracy. The final layer 8 edit gained 3.3, 1.1, and 8.5 percentage points across three practice tests.](./images/03-fan-figure-27.png)
+
+*Figure 27, reproduced from Jiajun Fan et al., [Language Models Can Rewrite Their Own Weights](https://arxiv.org/pdf/2611.21885v3#page=49) (2026), p. 49.*
 
 ### How does the arrow turn into a weight change?
 
