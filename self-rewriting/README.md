@@ -252,9 +252,7 @@ Astra could inspect and edit Qwen’s weights in Python. A separate tool let it 
 
 A long calculation could use up that many tokens, too. So Astra compared the beginning, middle, and end of several answers. Halfway through one response, Qwen was repeating the same sentence about why an hour of walking wouldn’t be enough to reach a destination. Thousands of tokens later, it was still repeating that sentence [[4]](#ref-4).
 
-**What did Astra change?** In Section 2, the desired answer was known in advance, “Manchester.” Astra wanted Qwen to finish its reasoning across many problems, whatever the answer was.
-
-Astra used the idea behind [Fig.3](#figure-3). It compared Qwen’s hidden states during productive reasoning and during loops to find a direction associated with repetition. Astra tested two Transformer blocks separately and found that the MLP in each contributed to the loops.
+**What did Astra change?** Astra used the idea behind [Fig.3](#figure-3). It compared Qwen’s hidden states during productive reasoning and during loops to find a direction associated with repetition. Astra tested two Transformer blocks separately and found that the MLP in each contributed to the loops.
 
 Qwen3.5-0.8B has 24 Transformer blocks, numbered 0 through 23 in the code. Each block has one dense MLP with 3,584 intermediate neurons. There’s no mixture of experts in this model [[5]](#ref-5).
 
