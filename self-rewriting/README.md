@@ -238,9 +238,9 @@ But who decided to try layer 8 after the edits at layers 56 and 48 hurt accuracy
 
 ## 4. Can One Language Model Edit Another’s Weights?
 
-In that experiment, Qwen3.5-0.8B answered math questions. Takehi and colleagues asked **GPT-6 Astra** to figure out why Qwen lost points and improve its score by editing **Qwen’s weights** [[3]](#ref-3).
+Takehi and colleagues asked **GPT-6 Astra** to improve **Qwen3.5-0.8B**’s math score by editing Qwen’s weights directly [[3]](#ref-3). First, Astra had to figure out why Qwen was losing points.
 
-Our tip example illustrates why that diagnosis matters. A model can calculate `$12` correctly, repeat the same calculation until it runs out of tokens, and never submit a final answer. How could Astra tell whether Qwen was getting the math wrong or getting stuck in a loop?
+Consider two ways a model could miss the tip question. It might calculate 15% of \$80 incorrectly. Or it might calculate `$12` correctly, repeat the same calculation until it runs out of tokens, and never submit a final answer. How could Astra tell whether Qwen was getting the math wrong or getting stuck in a loop?
 
 ### 4.1. How Much Did Astra Have to Figure Out?
 
