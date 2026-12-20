@@ -306,7 +306,13 @@ This time, the same model took on both roles.
 - **The editor** analyzes the target’s mistakes, writes Python code, and decides which weights to change.
 - **The target** answers questions using either its original or modified weights.
 
-Both start with identical weights. Throughout the experiment, the editor’s weights remain unchanged, so it can evaluate its modifications even if an edit breaks the target.
+As [Fig.6](#figure-6) shows, both start with identical weights. The editor’s weights stay fixed, so it can still evaluate an edit even if the target stops producing sensible answers.
+
+<a name="figure-6"></a>
+
+![The editor requests a comparison of the original and edited target on the same questions and receives the answers and scores.](./images/05-editor-target.svg)
+
+<p align="center"><strong>Fig.6</strong> <em>How Qwen tests an edit to its own weights</em></p>
 
 The researchers gave the editor three tools.
 
@@ -332,9 +338,21 @@ The report showed that the target answered nearly every practice problem correct
 
 On 490 held-out DeepScaleR problems, the unedited 27B target scored **57.2%**. With the layer 8 edit, its accuracy rose to **58.3%** [[2, Appendix E.4]](#ref-2).
 
-**The editor’s most effective change affected how long earlier information influenced the target’s reasoning.** Starting from the target’s original weights, the editor increased the *time-step bias* by 0.5 in all 48 linear-attention layers. This makes information from earlier tokens fade faster. The editor suspected that doing so might help the target avoid getting stuck during long calculations.
+The researchers had given the editor a function for weakening a direction. **For its most effective edit, the editor chose a different approach.** It changed how quickly the target’s linear-attention layers let earlier information fade [[2, Appendix E.9]](#ref-2).
 
-On the same 490 problems, the share of the target’s responses that ran out of tokens fell from 33.6% to 26.1%. Accuracy rose from **57.2% to 63.8%** [[2, Appendix E.9]](#ref-2).
+Imagine the target has already calculated the `$12` tip but keeps going back to double-check the multiplication. The editor suspected that if earlier steps had less influence over what came next, the target might find it easier to move on.
+
+Each linear-attention layer carries a summary of earlier tokens forward as it processes new ones. A parameter called the *time-step bias* helps control how much of that summary carries over. As [Fig.7](#figure-7) illustrates, raising the bias makes earlier information fade faster.
+
+<a name="figure-7"></a>
+
+![An earlier signal starts at the same strength in both rows and fades more quickly with a higher time-step bias.](./images/05-signal-decay.svg)
+
+<p align="center"><strong>Fig.7</strong> <em>How the time-step bias affects one signal in a linear-attention layer</em></p>
+
+The bias was already part of Qwen’s architecture. **The editor chose to increase it by 0.5 in all 48 linear-attention layers.** It applied this change to the original target, independently of the layer 8 edit.
+
+On the same 490 problems, the share of responses that ran out of tokens fell from 33.6% to 26.1%. Accuracy rose from **57.2% to 63.8%**. The results tell us that the target finished more answers and got more right. They leave open how often it did so by breaking out of a loop [[2, Table 13]](#ref-2).
 
 ## References
 
