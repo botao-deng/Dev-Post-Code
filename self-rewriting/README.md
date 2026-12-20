@@ -124,23 +124,23 @@ Now we add random noise to a copy of E0. Through attention, “is” can pick up
 
 Restoring E12 brings the probability from 10% to 75%. That tells us this hidden state helped the model recall London. We still need to decide which part of the layer to edit.
 
-Tracing attention and feed-forward networks (MLPs) separately revealed that MLPs in the middle layers often played an important role in factual recall [[1]](#ref-1). For our example, suppose those tests point us toward the MLP in layer 12.
+Meng and colleagues traced attention and feed-forward networks (MLPs) separately. They found that MLPs in the middle layers often played an important role in factual recall [[1]](#ref-1). For our example, suppose those tests point us toward the MLP in layer 12.
 
 ### 2.2. What Should the MLP Output for the Model to Predict Manchester?
 
 Let’s go back to the original prompt with **no noise**. The E12 we saved came from a run that predicted “London.” We want “Manchester,” so we’ll try changing just the part of E12 contributed by the MLP.
 
-**We start with the MLP’s original output.** Suppose it’s `[2, 5]` in our simplified example. We add a temporary adjustment called *delta*. In Rank-One Model Editing (ROME) [[1]](#ref-1), we start delta at `[0, 0]`, so the first time through, the rest of the model still receives `[2, 5]`.
+**We start with the MLP’s original output.** Suppose it’s `[2, 5]` in our simplified example. We add a temporary adjustment called *delta*. In Rank-One Model Editing (ROME) [[1]](#ref-1), delta starts at `[0, 0]`, so the first time through, the rest of the model still receives `[2, 5]`.
 
 Even when “London” ranks first, the model also assigns a probability to “Manchester.” That gives us feedback. We can use backpropagation to ask which way to move each number in delta to make “Manchester” more likely.
 
-We keep the weights frozen and update only delta. But moving the capital doesn’t change what the UK *is*. Suppose the model originally completed “The UK is a ___” with “country.” We’d still want “country” to be likely after the move.
+ROME keeps the weights frozen and updates only delta. But moving the capital doesn’t change what the UK *is*. Suppose the model originally completed “The UK is a ___” with “country.” We’d still want “country” to be likely after the move.
 
-So as we adjust delta, ROME also checks that second prompt and penalizes large shifts in the probabilities it assigns to possible next words.
+As ROME adjusts delta, it also checks that second prompt and penalizes large shifts in the probabilities it assigns to possible next words.
 
 Suppose we end up with a delta of `[+1, −2]`. Adding it to `[2, 5]` gives us `[3, 3]`. Remove the temporary adjustment and we’re back to `[2, 5]`.
 
-So far, we’ve used backpropagation only to find delta. **The model’s weights are still unchanged.** ROME now uses the desired output to calculate a separate, *rank-one update* to the MLP’s output weight matrix [[1]](#ref-1). The goal is for the MLP to produce `[3, 3]` on its own for the UK example while changing its outputs for other inputs as little as possible.
+So far, ROME has used backpropagation only to find delta. **The model’s weights are still unchanged.** ROME now uses the desired output to calculate a separate, *rank-one update* to the MLP’s output weight matrix [[1]](#ref-1). The goal is for the MLP to produce `[3, 3]` on its own for the UK example while changing its outputs for other inputs as little as possible.
 
 In Section 2, we saw how to edit **a single fact**. In our fictional scenario, we wanted the model to answer “Manchester” instead of “London” whenever we asked about the UK’s capital.
 
@@ -150,7 +150,7 @@ We’ll look for what these unfinished responses have in common inside the model
 
 ## 3. How Can We Change a Model’s Behavior Across Many Questions?
 
-We ask our model the same question twice. How much should we tip on an \$80 bill at 15%?
+Imagine asking a model the same question twice. How much should we tip on an \$80 bill at 15%?
 
 > **First attempt**  
 > \$12.
@@ -205,11 +205,13 @@ If both land near the orange “Repeats” group at layer 9, we have a reason to
 
 So how do we decide between layers 8 and 9? For each token, we can measure how much of the layer’s contribution points along the corresponding arrow in [Fig.3](#figure-3). **What happens if we reduce that amount by 5%?**
 
-We make two copies of the model. We apply this change only at layer 8 in the first copy and only at layer 9 in the second. In Section 3.3, we’ll see how to make that change directly in the weights.
+In our example, we could compare two copies of the model. One would have the 5% edit at layer 8 and the other at layer 9.
 
-Then we give all three models the same practice questions. If the layer 8 edit reduces repetition and preserves accuracy while the layer 9 edit makes no difference, we’d pick layer 8, even though its arrow is shorter.
+We’d give both copies and the original model the same practice questions. If the layer 8 edit reduces repetition and preserves accuracy while the layer 9 edit makes no difference, we’d pick layer 8, even though its arrow is shorter.
 
-[Fig.4](#figure-4) shows why it’s worth testing several layers [[2]](#ref-2). The model grouped answers by whether they finished before the token limit, so even long answers without repetition could end up in the unfinished group. The two group averages were farthest apart in late layers, yet edits at layers 56 and 48 often hurt accuracy. The final layer 8 edit improved accuracy in all three practice tests.
+The experiment in [Fig.4](#figure-4) used a broader definition of the problem [[2]](#ref-2). The model grouped answers by whether they finished before the token limit. A long answer could run out of space without repeating a single step.
+
+The two groups were farthest apart in the later layers, yet edits at layers 56 and 48 often hurt accuracy. Its final edit at layer 8 improved accuracy on all three practice tests.
 
 <a name="figure-4"></a>
 
@@ -219,20 +221,20 @@ Then we give all three models the same practice questions. If the layer 8 edit r
 
 ### 3.3. How Do We Weaken a Direction by Editing the Weights?
 
-In Section 3.2, we tested different layers by weakening a direction by 5%. We skipped a step. **What did we actually change inside the model?** Let’s use layer 8 to build some intuition and leave the math to [[2, p. 50]](https://arxiv.org/pdf/2611.21885v3#page=50).
+The layer 8 edit in [Fig.4](#figure-4) weakened the direction separating finished and unfinished answers by 5%. **What did the model actually change to achieve that?** Let’s focus on the intuition. The full calculation is in [[2, p. 50]](https://arxiv.org/pdf/2611.21885v3#page=50).
 
-Layer 8 contains many weight matrices. In this experiment, we edit two of them [[2]](#ref-2).
+Of the many weight matrices in layer 8, the model changed just two [[2]](#ref-2).
 
-- **Attention.** We edit the output projection. In standard multi-head attention, this is $W_O$, the matrix applied after we concatenate the heads’ outputs. The matrices that produce Q, K, and V stay unchanged.
-- **MLP.** We edit the weight matrix of its final linear layer, `down_proj`, which maps the MLP’s intermediate activations back to the size of the hidden state.
+- **Attention.** The model changed the attention block’s output projection. In standard multi-head attention, this is $W_O$, the matrix applied to the concatenated outputs of the attention heads. The matrices that produce Q, K, and V stay unchanged.
+- **MLP.** The model changed the weight matrix of the MLP’s final linear layer, `down_proj`, which maps the MLP’s intermediate activations back to the size of the hidden state.
 
-Take the MLP. Suppose its output for one token extends 20 units along the arrow in [Fig.3](#figure-3). We want to reduce that part to 19 units and leave the perpendicular part alone. For a token whose output extends 2 units along the arrow, we’d reduce it to 1.9.
+To see what 5% means, let’s return to the simplified example in [Fig.3](#figure-3). Suppose the MLP’s output for one token extends 20 units along the arrow. The edit would reduce that part to 19 units and leave the perpendicular part alone. For a token whose output extends 2 units along the arrow, the same rule gives us 1.9.
 
-Because the output projection is linear, we can apply that same 5% rule to each column of its weight matrix once. Every weighted sum of those columns then follows the rule automatically. We repeat the edit for attention. **No backpropagation is needed.**
+Because the output projection is linear, the model can apply that same 5% rule to each column of its weight matrix once. Every weighted sum of those columns then follows the rule automatically. The same rule works for the attention output projection. **No backpropagation is needed.**
 
-The tests in Section 3.2 tell us whether weakening this direction actually reduces repetition.
+The 5% tells us how much the edit weakened one direction. The accuracy scores in [Fig.4](#figure-4) tell us whether that helped the model solve more problems.
 
-So far, we’ve designed the experiments and decided which edits to keep. Could another language model do that work for us?
+But who decided to try layer 8 after the edits at layers 56 and 48 hurt accuracy? **The model itself did** [[2]](#ref-2). How did the researchers give it the tools to test that idea and change its own weights?
 
 ## References
 
