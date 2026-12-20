@@ -295,7 +295,7 @@ We’ve seen how Astra edited the weights of two other models. **How can a model
 
 ## 5. How Can a Language Model Rewrite Its Own Weights?
 
-### 5.1. How Does Self-Rewriting Work?
+### 5.1. How Was the Self-Rewriting Experiment Set Up?
 
 In Section 4, Astra edited **Qwen3.5-0.8B**. Before the edit, that model scored 7.9% on MATH-500 ([Fig.5](#figure-5)).
 
