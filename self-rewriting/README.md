@@ -275,9 +275,9 @@ For example, if a column contributed 1 unit along the chosen direction, the Sect
 
 <p align="center"><strong>Fig.5</strong> <em>Qwen’s MATH-500 results before and after Astra’s edit</em><br>Data from <a href="#ref-3">[3]</a>, Experiment 8.</p>
 
-Accuracy rose from 7.9% to 48.1%. How much of that gain came from better math? Think back to the tip example. Suppose Qwen correctly calculates that 15% of \$80 is `$12`, then repeats the calculation until it runs out of tokens. If Astra’s edit helps Qwen stop repeating itself and submit `$12` as its final answer, Qwen earns credit even though its arithmetic hasn’t changed.
+Accuracy rose from 7.9% to 48.1%. How much better did Qwen get at math? Think back to the tip example. Qwen might calculate that 15% of \$80 is `$12` and then get stuck repeating the calculation. Or it might get stuck before it ever works out the tip. Either way, it runs out of tokens without submitting an answer.
 
-How often did Qwen run out of tokens on problems it later got right? On a separate set of 1,152 practice problems, Astra identified 579 problems that Qwen missed before the edit and solved correctly afterward. In 576 of those 579 cases, the original response had hit the token limit [[4]](#ref-4). That suggests much of the gain came from helping Qwen finish its answers. The counts alone can’t tell us how often Qwen had already worked out the correct answer before it ran out of tokens.
+To tell those two cases apart, we’d need to know how far Qwen got before it started repeating itself. On a separate set of 1,152 practice problems, Qwen solved 579 problems it had previously missed. In 576 of those cases, the original response hit the token limit. But that was true of nearly every problem Qwen missed before the edit (1,023 of 1,030) [[4]](#ref-4). So we still don’t know how often Qwen had already figured out the answer and how often it needed the extra steps to solve the problem.
 
 The researchers also tried a model that rarely looped, Gemma 3 270M. Its mistakes included arithmetic errors and invalid algebraic steps. Even the best score after editing was less than one percentage point above Gemma’s original score [[3]](#ref-3).
 
