@@ -322,9 +322,9 @@ With a limit of 4,096 tokens per answer, the target ran out of tokens on **80.5%
 
 On 490 held-out DeepScaleR problems, the unedited 27B target scored **57.2%**. With the layer 8 edit, its accuracy rose to **58.3%** [[2]](#ref-2).
 
-**For its most effective edit, the editor chose a different approach.** It changed how quickly the target’s linear-attention layers let earlier information fade [[2]](#ref-2).
+**The editor came up with the idea behind its most effective edit on its own.** Fan and colleagues asked it to investigate unfinished answers. Their published summary of the instructions gives no hint about changing how quickly earlier information fades in the target’s linear-attention layers [[2]](#ref-2).
 
-Imagine the target has already calculated the `$12` tip but keeps going back to double-check the multiplication. The editor suspected that if earlier steps had less influence over what came next, the target might find it easier to move on.
+Imagine the target has already calculated the `$12` tip but keeps going back to double-check the multiplication. The editor’s hypothesis was that if earlier steps had less influence over what came next, the target might find it easier to move on.
 
 Each linear-attention layer carries a summary of earlier tokens forward as it processes new ones. A parameter called the *time-step bias* helps control how much of that summary carries over. As [Fig.6](#figure-6) illustrates, raising the bias makes earlier information fade faster.
 
