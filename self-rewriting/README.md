@@ -234,7 +234,37 @@ Because the output projection is linear, the model can apply that same 5% rule t
 
 The 5% tells us how much the edit weakened one direction. The accuracy scores in [Fig.4](#figure-4) tell us whether that helped the model solve more problems.
 
-But who decided to try layer 8 after the edits at layers 56 and 48 hurt accuracy? **The model itself did** [[2]](#ref-2). How did the researchers give it the tools to test that idea and change its own weights?
+But who decided to try layer 8 after the edits at layers 56 and 48 hurt accuracy? **The model itself did** [[2]](#ref-2). To understand how a language model can edit its own weights, let’s first look at an earlier experiment where two models split the work.
+
+## 4. Can One Language Model Edit Another’s Weights?
+
+Remember the tip calculation in Section 3? The model got `$12` on its first try, then kept checking its work. If we wanted to improve its math score, what would we try to fix first?
+
+Takehi and colleagues gave GPT-6 Astra a similar challenge. They asked it to improve a smaller model’s math performance by editing its weights directly [[3]](#ref-3). **Astra was the editor. Qwen3.5-0.8B was the model answering the math questions.**
+
+### 4.1. How Could Astra Change Qwen’s Weights?
+
+The researchers gave Astra a Python session, much like a notebook, with Qwen’s weights already loaded. Astra could write code to inspect and change those weights. It could also pick practice problems, run Qwen on them, and read its answers. Astra had no access to gradients and couldn’t train Qwen [[3]](#ref-3).
+
+Of Qwen’s first 96 practice answers, **85 hit the 32,768-token limit**. Reading the answers revealed a familiar problem. Qwen often repeated the same text until it ran out of room.
+
+Astra traced the loops to a direction associated with repetition, much like the arrow in [Fig.3](#figure-3). It wrote code to remove the component along that direction from 64 columns of the MLP output matrix in each of two layers, 15 and 19. That changed about 0.016% of Qwen’s weights [[3]](#ref-3).
+
+### 4.2. Did Qwen Get Better at Math?
+
+[Fig.5](#figure-5) shows how Qwen performed on MATH-500, a set of 500 math problems Astra never saw. In this experiment, Astra could run up to 50 batches of examples through Qwen while developing the edit [[3]](#ref-3).
+
+<a name="figure-5"></a>
+
+![On MATH-500, the share of Qwen responses hitting the token limit fell from 93.0% to 33.1%, while accuracy rose from 7.9% to 48.1%.](./images/04-qwen-math-500.png)
+
+<p align="center"><strong>Fig.5</strong> <em>Qwen’s MATH-500 results before and after Astra’s edit</em><br>Data from <a href="#ref-3">[3]</a>, Experiment 8.</p>
+
+Accuracy rose from 7.9% to 48.1%. But think back to the tip. A model that finally submits `$12` gets credit for arithmetic it could already do.
+
+The researchers also tried a model that rarely looped, Gemma 3 270M. Its mistakes included arithmetic errors and invalid algebraic steps. Even the best score after editing was less than one percentage point above Gemma’s original score [[3]](#ref-3).
+
+That leaves an intriguing question. Astra could study Qwen’s mistakes, propose an edit, and test it. **Could a single model do all three on its own weights?**
 
 ## References
 
@@ -243,3 +273,6 @@ But who decided to try layer 8 after the edits at layers 56 and 48 hurt accuracy
 
 <a name="ref-2"></a>
 [2] J. Fan et al., “[Language Models Can Rewrite Their Own Weights](https://arxiv.org/abs/2611.21885v3),” *arXiv preprint* arXiv:2611.21885v3, 2026. [Fig.27, p. 49](https://arxiv.org/pdf/2611.21885v3#page=49).
+
+<a name="ref-3"></a>
+[3] R. Takehi, J. Teoh, A. Zhang, and O. Khattab, “[Sparks of Weight-Space Programming: LLMs can natively read & write neural network weights](https://rikiyat.github.io/blog/weight-space-programming/),” research blog, Nov. 2, 2026, Experiment 8.
