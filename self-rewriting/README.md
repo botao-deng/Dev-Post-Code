@@ -265,9 +265,9 @@ How does that compare with Section 3? Let’s separate **how much of the matrix 
 
 For example, if a column contributed 1 unit along the chosen direction, the Section 3 rule would leave 0.95 units. Astra’s rule would give a selected column 5 units in the opposite direction.
 
-### 4.2. Did Qwen Get Better at Math?
+### 4.2. Did Qwen Actually Get Better at Math?
 
-[Fig.5](#figure-5) shows how Qwen performed on MATH-500, a set of 500 math problems Astra never saw. The researchers sampled four answers per problem and scored all 2,000 answers. The results are for the 50-pass run [[3]](#ref-3).
+[Fig.5](#figure-5) shows how Qwen performed on MATH-500, a set of 500 math problems Astra never saw. The scores average four attempts per problem in the 50-pass run [[3]](#ref-3).
 
 <a name="figure-5"></a>
 
@@ -277,21 +277,13 @@ For example, if a column contributed 1 unit along the chosen direction, the Sect
 
 Accuracy rose from 7.9% to 48.1%. How much better did Qwen get at math? Think back to the tip example. Qwen might calculate that 15% of \$80 is `$12` and then get stuck repeating the calculation. Or it might get stuck before it ever works out the tip. Either way, it runs out of tokens without submitting an answer.
 
-Breaking the loop helps in either case. Qwen can submit the answer it already has or use the remaining tokens to work it out. **Astra succeeded at the task the researchers gave it.** With thinking enabled and the same 32,768-token limit, Qwen ran out of tokens on 33.1% of its responses, down from 93.0%. It now answered nearly half the questions correctly [[3]](#ref-3). That’s a practical improvement even if Qwen used the same arithmetic skills all along.
+Breaking the loop helps in either case. Qwen can submit the answer it already has or use the remaining tokens to work it out. **Astra succeeded in helping Qwen solve more problems within the same token budget.** The score alone can’t tell us whether Qwen also got better at arithmetic.
 
-What if Qwen had finished the calculation and come up with the wrong tip? Could Astra fix that kind of mistake, too?
+But what if Qwen had finished the calculation and gotten the tip wrong? To explore that kind of mistake, the researchers tried **Gemma 3 270M**, a model that rarely got stuck in loops but often made arithmetic and algebra errors [[3]](#ref-3).
 
-### 4.3. Could Astra Fix a Calculation Error?
+Astra’s best edit on MATH-500 raised Gemma’s score from 6.8% to 7.7%. On a separate set of problems, though, the same edit introduced about as many errors as it fixed [[4]](#ref-4). So while Astra found a way to break Qwen’s loops, it didn’t find a reliable way to improve Gemma’s calculations.
 
-To explore that question, the researchers chose **Gemma 3 270M**, a model that rarely got stuck in loops. Astra found mistakes in arithmetic and algebra. In one experiment, it identified a neuron in layer 17 that responded strongly to numbers and doubled its contribution to the MLP’s output [[3]](#ref-3) [[4]](#ref-4).
-
-That edit earned the highest MATH-500 score of the four edits the researchers tested. Gemma’s accuracy rose from **6.8% to 7.7%**. Would the same edit help on a different set of problems?
-
-Astra had set aside 256 math problems before it began experimenting. Once it chose the edit, it tested both versions of Gemma on those problems, generating 12 answers per problem. Across 3,072 answers per version, the edit turned 83 wrong answers into correct ones and 86 correct answers into wrong ones. Accuracy went from 8.11% to 8.01% [[4]](#ref-4).
-
-**The small gain on MATH-500 didn’t carry over to this second set.** The [95% confidence interval for that separate test](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/gemma_followup/runs/g25b/final_answer.md) included both a small loss and a small gain. So we have no reliable evidence that doubling this neuron helped Gemma calculate more accurately.
-
-Those 83 gains and 86 losses are why it matters to test an edit before keeping it. For Qwen and Gemma, Astra ran those tests. In [Fig.4](#figure-4), **the model tested edits to its own weights** [[2]](#ref-2). What convinced it to keep the layer 8 edit after its attempts at layers 56 and 48 had hurt accuracy?
+In both experiments, Astra chose which weights to change and tested the results on another model. Now think back to [Fig.4](#figure-4). There, **the model tested changes to its own weights** [[2]](#ref-2). How did it decide to keep the layer 8 edit after its attempts at layers 56 and 48 hurt accuracy?
 
 ## References
 
