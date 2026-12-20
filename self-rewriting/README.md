@@ -254,9 +254,18 @@ A long calculation could use up that many tokens, too. So Astra compared the beg
 
 **What did Astra change?** In Section 2, the desired answer was known in advance, “Manchester.” Astra wanted Qwen to finish its reasoning across many problems, whatever the answer was.
 
-Astra used the idea behind [Fig.3](#figure-3). It compared Qwen’s hidden states during productive reasoning and during loops to find a direction associated with repetition. It tested layers 15 and 19 separately and found that both MLPs contributed to the loop.
+Astra used the idea behind [Fig.3](#figure-3). It compared Qwen’s hidden states during productive reasoning and during loops to find a direction associated with repetition. Astra tested two Transformer blocks separately and found that the MLP in each contributed to the loops.
 
-In Section 3, the model weakened one direction by 5% across two entire output matrices. Astra chose a narrower, stronger edit. In each of layers 15 and 19, it picked the 64 MLP neurons that contributed most to repetition [[4]](#ref-4). Each neuron corresponds to one column of the MLP’s output matrix. Astra changed those columns so their contribution along the repetition direction **reversed sign**. It left the attention weights alone.
+Qwen3.5-0.8B has 24 Transformer blocks, numbered 0 through 23 in the code. Each block has one dense MLP with 3,584 intermediate neurons. There’s no mixture of experts in this model [[5]](#ref-5).
+
+Astra selected **64 neurons in block 15 and another 64 in block 19**. For each selected neuron, it changed one column of the MLP’s output matrix, the weights that determine how that neuron contributes to the hidden state. The final edit left attention untouched [[4]](#ref-4).
+
+How does that compare with Section 3? Let’s separate **how much of the matrix changed** from **how far the edit pushed in one direction**.
+
+- **Section 3.** The edit applied to every column of the attention and MLP output matrices in one block. It reduced each column’s contribution along the chosen direction by 5%.
+- **Astra’s edit.** Only 64 columns in each of two MLP output matrices changed. For those columns, Astra reversed the contribution along the repetition direction and multiplied its magnitude by five [[4]](#ref-4).
+
+For example, if a column contributed 1 unit along the chosen direction, the Section 3 rule would leave 0.95 units. Astra’s rule would give a selected column 5 units in the opposite direction.
 
 ### 4.2. Did Qwen Get Better at Math?
 
@@ -289,3 +298,6 @@ That leaves an intriguing question. Astra could study Qwen’s mistakes, propose
 
 <a name="ref-4"></a>
 [4] R. Takehi et al., “[Experiment 8. Astra edits Qwen3.5-0.8B’s weights to make it better at math](https://github.com/RikiyaT/lm_understand-logs/tree/main/exp8_math),” experiment logs, 2026. Run `p50c`. [Initial prompt](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/turns/t001/prompt.txt) · [Sample answers](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/turns/t005/prompt.txt) · [Astra’s final report](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/work_notes/final_report.md) · [Paired results](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/final_answer.md).
+
+<a name="ref-5"></a>
+[5] Qwen Team, “[Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B),” model card and [architecture configuration](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/config.json).
