@@ -277,11 +277,13 @@ For example, if a column contributed 1 unit along the chosen direction, the Sect
 
 Accuracy rose from 7.9% to 48.1%. How much better did Qwen get at math? Think back to the tip example. Qwen might calculate that 15% of \$80 is `$12` and then get stuck repeating the calculation. Or it might get stuck before it ever works out the tip. Either way, it runs out of tokens without submitting an answer.
 
-In both cases, breaking the loop could improve Qwen’s score. If Qwen already had `$12`, it could finally submit it. If it was still working out the tip, it could use the remaining tokens to finish the calculation. Astra’s tests showed that the edit made Qwen less likely to repeat itself [[4]](#ref-4). That helps explain how Qwen could get more answers right using the math skills it already had. **The higher score alone doesn’t tell us whether Qwen also got better at mathematical reasoning.**
+In both cases, breaking the loop could improve Qwen’s score. If Qwen already had `$12`, it could finally submit it. If it was still working out the tip, it could use the remaining tokens to finish the calculation. The higher score alone can’t tell us whether Qwen’s mathematical reasoning improved.
 
-The researchers also tried a model that rarely looped, Gemma 3 270M. Its mistakes included arithmetic errors and invalid algebraic steps. Even the best score after editing was less than one percentage point above Gemma’s original score [[3]](#ref-3).
+To see what Astra could do when repetition was rarely a problem, the researchers tried Gemma 3 270M. Gemma made arithmetic mistakes and took invalid steps in algebra. Astra couldn’t trace those errors to a single cause it could fix. Gemma’s best MATH-500 score after editing was 7.7%, up from 6.8% [[3]](#ref-3).
 
-That leaves an intriguing question. Astra could study Qwen’s mistakes, propose an edit, and test it. **Could a single model do all three on its own weights?**
+**So did Astra succeed with Qwen? Yes.** The researchers asked Astra to help Qwen solve more math problems and explicitly said that fixing repetition counted. Astra traced the loops to two layers and edited their weights. With the same token budget, Qwen hit the limit on 33% of its MATH-500 responses, down from 93%, and answered nearly half the questions correctly [[3]](#ref-3) [[4]](#ref-4).
+
+Now think back to the layer 8 edit in [Fig.4](#figure-4). In Qwen’s case, Astra chose which weights to change, and Qwen answered the math questions. In Fig.4, **the same model did both jobs** [[2]](#ref-2). How did it use its own mistakes to decide which weights to edit next?
 
 ## References
 
