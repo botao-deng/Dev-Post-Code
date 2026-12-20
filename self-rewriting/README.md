@@ -225,11 +225,11 @@ Look back at layer 8 in [Figure 3](#figure-3). The arrow from the answers that f
 
 **What exactly gets smaller?** The hidden state is the output of the whole layer at one token position. In our example, layer 8 takes the incoming hidden state and adds contributions from attention and the MLP. Let’s focus on what the MLP adds for one token.
 
-Let’s rotate the layer 8 plot in [Figure 3](#figure-3) clockwise until the arrow points to the right. In [Figure 5](#figure-5), the two group averages are still 5 units apart.
+Let’s rotate the layer 8 plot in [Figure 3](#figure-3) clockwise until the arrow points to the right. In [Figure 5](#figure-5), the arrow forms the long side of a right triangle with sides of 3 and 4 units. Rotating it keeps its length the same, so all 5 units now point to the right.
 
 <a name="figure-5"></a>
 
-<p align="center"><img src="./images/03-layer-8-rotation.png" width="500" alt="The same six layer 8 points rotate together. The arrow between the averages goes from 3 units right and 4 up to 5 units right and 0 up."></p>
+<p align="center"><img src="./images/03-layer-8-rotation.png" width="500" alt="The arrow forms the hypotenuse of a 3–4–5 right triangle. Its length is the square root of 3 squared plus 4 squared, or 5 units. After rotation it spans 5 units horizontally."></p>
 
 <p align="center"><strong>Figure 5.</strong> <em>The layer 8 arrow before and after rotation</em></p>
 
