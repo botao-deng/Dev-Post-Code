@@ -301,38 +301,38 @@ In Section 4, Astra examined Qwen’s behavior, identified a problem, and modifi
 
 Fan and colleagues gave Qwen3.5-27B two roles [[2]](#ref-2).
 
-- **Editor.** The model analyzes its mistakes, writes Python code, and decides which weights to change.
-- **Target.** The model answers questions using either its original or modified weights.
+- **The editor** analyzes the target’s mistakes, writes Python code, and decides which weights to change.
+- **The target** answers questions using either its original or modified weights.
 
 Both start with identical weights. Throughout the experiment, the editor’s weights remain unchanged, so it can evaluate its modifications even if an edit breaks the target.
 
-The researchers gave the model three tools.
+The researchers gave the editor three tools.
 
-| Tool | What the model can do |
+| Tool | What the editor can do |
 |---|---|
-| `generate` | Answer practice questions using its original or modified weights. |
-| `read` | Inspect its hidden states on examples of its choice. |
-| `code` | Read and modify its weight matrices using Python. |
+| `generate` | Run the target on practice questions using its original or modified weights. |
+| `read` | Inspect the target’s hidden states on examples the editor chooses. |
+| `code` | Read and modify the target’s weight matrices using Python. |
 
-The researchers also provided a helper function that performs the directional edit we explored in Section 3. The model could choose whether to use it, which layers to edit, which direction to weaken, and by how much.
+The researchers also provided a helper function that performs the directional edit we explored in Section 3. The editor could choose whether to use it, which layers to edit, which direction to weaken, and by how much.
 
 As in Section 4, training and gradient-based updates were prohibited.
 
-The model began with a report summarizing its performance on a set of math problems. It had a limited budget of 20 forward passes and 200 Python executions to investigate its mistakes and test potential edits.
+The editor received a report summarizing the target’s performance on a set of math problems. The editor could use up to 20 forward passes and 200 Python executions to investigate the target’s mistakes and test potential edits.
 
-**If none of its edits showed convincing improvements, it could leave its weights unchanged.**
+**If no edit showed a convincing improvement, the editor could leave the target’s weights unchanged.**
 
 ### 5.2. How Did the Model Improve Itself?
 
-On a set of practice problems, Qwen3.5-27B got nearly every answer it finished right. But most of its responses ran out of tokens. Qwen set out to finish more answers within the same token budget.
+The report showed that the target answered nearly every practice problem correctly when it finished. But most of its responses ran out of tokens. The editor set out to help the target finish more answers within the same token budget.
 
-**One approach used the directional edit from Section 3.** Qwen compared the average hidden states of 20 answers that finished and 20 that ran out of tokens. Based on its practice tests ([Fig.4](#figure-4)), it chose to weaken the direction separating the two groups by 5% in layer 8’s attention and MLP output matrices.
+**One approach used the directional edit from Section 3.** The editor compared the target’s average hidden states across two groups of responses, 20 that finished and 20 that ran out of tokens. Based on its practice tests ([Fig.4](#figure-4)), the editor chose to weaken the direction separating the two groups by 5% in layer 8’s attention and MLP output matrices.
 
-On 490 math problems Qwen had never seen during editing, that change raised accuracy from **57.2% to 58.3%** [[2, Appendix E.4]](#ref-2).
+On 490 math problems held out of the editing process, that change raised the target’s accuracy from **57.2% to 58.3%** [[2, Appendix E.4]](#ref-2).
 
-**Qwen’s most effective edit changed how long earlier information influenced its reasoning.** Starting from the same original weights, Qwen increased the *time-step bias* by 0.5 in all 48 linear-attention layers. This makes information from earlier tokens fade faster. Qwen suspected that doing so might help it avoid getting stuck during long calculations.
+**The editor’s most effective change affected how long earlier information influenced the target’s reasoning.** Starting from the target’s original weights, the editor increased the *time-step bias* by 0.5 in all 48 linear-attention layers. This makes information from earlier tokens fade faster. The editor suspected that doing so might help the target avoid getting stuck during long calculations.
 
-On the same 490 problems, the share of responses that ran out of tokens fell from 33.6% to 26.1%. Accuracy rose from **57.2% to 63.8%** [[2, Appendix E.9]](#ref-2).
+On the same 490 problems, the share of the target’s responses that ran out of tokens fell from 33.6% to 26.1%. Accuracy rose from **57.2% to 63.8%** [[2, Appendix E.9]](#ref-2).
 
 ## References
 
