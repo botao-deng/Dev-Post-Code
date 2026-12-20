@@ -155,7 +155,7 @@ We can check by comparing two answers of the same length to our tip question. Su
 
 If both land near the orange “Repeats” group at layer 9, we have a reason to be cautious. Weakening that signal might cut short a useful explanation just as easily as it cuts short a loop.
 
-So how do we decide between layers 8 and 9? For each token, we can measure how much of the layer’s contribution points along the arrow in its plot. **What happens if we reduce that amount by 5%, as the self-rewriting paper did in one experiment?**
+So how do we decide between layers 8 and 9? For each token, we can measure how much of the layer’s contribution points along the arrow in its plot. **What happens if we reduce that amount by 5%?**
 
 We make two copies of the model. We apply this change only at layer 8 in the first copy and only at layer 9 in the second. We’ll work through the calculation in Section 3.3.
 
