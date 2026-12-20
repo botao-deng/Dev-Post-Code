@@ -225,7 +225,15 @@ Look back at layer 8 in [Figure 3](#figure-3). The arrow from the answers that f
 
 **What exactly gets smaller?** The hidden state is the output of the whole layer at one token position. In our example, layer 8 takes the incoming hidden state and adds contributions from attention and the MLP. Let’s focus on what the MLP adds for one token.
 
-Imagine rotating the layer 8 plot in [Figure 3](#figure-3) until our arrow points horizontally to the right. Now we can describe the MLP’s contribution in two parts. Suppose it moves us 5 units to the right and 2 units down.
+Let’s rotate the layer 8 plot in [Figure 3](#figure-3) clockwise until the arrow points to the right. In [Figure 5](#figure-5), the two group averages are still 5 units apart.
+
+<a name="figure-5"></a>
+
+<p align="center"><img src="./images/03-layer-8-rotation.png" width="500" alt="The same six layer 8 points rotate together. The arrow between the averages goes from 3 units right and 4 up to 5 units right and 0 up."></p>
+
+<p align="center"><strong>Figure 5.</strong> <em>The layer 8 arrow before and after rotation</em></p>
+
+Now we can describe the MLP’s contribution in two parts. Suppose it moves us 5 units to the right and 2 units down.
 
 <a name="table-5"></a>
 
@@ -245,13 +253,13 @@ In [Table 5](#table-5), we reduced the horizontal part by 5% and left the vertic
 
 **How do we make that happen for every token?** Let’s look at the MLP’s final multiplication for one token, back in the original coordinates. Suppose two neurons feed into this step and their activations are `[0.4, 1]`. We’ll leave out the bias.
 
-Each **row** gives us the weights we use to calculate one output. Each **column** shows how one neuron contributes to both outputs. Both calculations in [Figure 5](#figure-5) give us the same output, `[4.6, 2.8]`.
+Each **row** gives us the weights we use to calculate one output. Each **column** shows how one neuron contributes to both outputs. Both calculations in [Figure 6](#figure-6) give us the same output, `[4.6, 2.8]`.
 
-<a name="figure-5"></a>
+<a name="figure-6"></a>
 
 ![By rows, we calculate each output separately. By columns, we add 0.4 times the first column to 1 times the second. Both give us 4.6 and 2.8.](./images/03-mlp-rows-and-columns.png)
 
-<p align="center"><strong>Figure 5.</strong> <em>Two ways to compute the same MLP output</em></p>
+<p align="center"><strong>Figure 6.</strong> <em>Two ways to compute the same MLP output</em></p>
 
 Why look at columns? Every token uses the same columns, even when the activations change. If we shrink each column’s projection onto the arrow by 5%, the projection of their weighted sum shrinks by 5% too.
 
