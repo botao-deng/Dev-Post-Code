@@ -52,7 +52,7 @@ We want it to say “Manchester” even if we rephrase the question. We also wan
 
 ### 2.1. Where Should We Edit the Model?
 
-Before we change the answer, let’s find out how the model recalls “London.” We’ll use a technique called **causal tracing** from Kevin Meng and colleagues’ [ROME paper](https://rome.baulab.info/).
+Before we change the answer, let’s find out how the model recalls “London.” We’ll use a technique called **causal tracing** [[1]](#ref-1).
 
 > The capital of the UK is ___
 
@@ -89,13 +89,13 @@ Here are two illustrative results.
 
 Restoring E12 brings the probability from 10% to 75%. That tells us this hidden state helped the model recall London. We still need to decide which part of the layer to edit.
 
-In separate tests, the researchers traced the contributions of attention and feed-forward networks (MLPs). They found that MLPs in the middle layers often played an important role in factual recall. For our example, suppose those tests point us toward the MLP in layer 12.
+Tracing attention and feed-forward networks (MLPs) separately revealed that MLPs in the middle layers often played an important role in factual recall [[1]](#ref-1). For our example, suppose those tests point us toward the MLP in layer 12.
 
 ### 2.2. What Should the MLP Output for the Model to Predict Manchester?
 
 Let’s go back to the original prompt with **no noise**. The E12 we saved came from a run that predicted “London.” We want “Manchester,” so we’ll try changing just the part of E12 contributed by the MLP.
 
-**We start with the MLP’s original output.** Suppose it’s `[2, 5]` in our simplified example. We add a temporary adjustment called *delta*. In [ROME’s implementation](https://github.com/kmeng01/rome/blob/main/rome/compute_v.py), delta starts at `[0, 0]`, so the first time through, the rest of the model still receives `[2, 5]`.
+**We start with the MLP’s original output.** Suppose it’s `[2, 5]` in our simplified example. We add a temporary adjustment called *delta*. In Rank-One Model Editing (ROME) [[1]](#ref-1), we start delta at `[0, 0]`, so the first time through, the rest of the model still receives `[2, 5]`.
 
 Even when “London” ranks first, the model also assigns a probability to “Manchester.” That gives us feedback. We can use backpropagation to ask which way to move each number in delta to make “Manchester” more likely.
 
@@ -105,7 +105,7 @@ So as we adjust delta, ROME also checks that second prompt and penalizes large s
 
 Suppose we end up with a delta of `[+1, −2]`. Adding it to `[2, 5]` gives us `[3, 3]`. Remove the temporary adjustment and we’re back to `[2, 5]`.
 
-So far, we’ve used backpropagation only to find delta. **The model’s weights are still unchanged.** ROME now uses the desired output to calculate a separate, *rank-one update* to the MLP’s output weight matrix. The goal is for the MLP to produce `[3, 3]` on its own for the UK example while changing its outputs for other inputs as little as possible.
+So far, we’ve used backpropagation only to find delta. **The model’s weights are still unchanged.** ROME now uses the desired output to calculate a separate, *rank-one update* to the MLP’s output weight matrix [[1]](#ref-1). The goal is for the MLP to produce `[3, 3]` on its own for the UK example while changing its outputs for other inputs as little as possible.
 
 In Section 2, we saw how to edit **a single fact**. In our fictional scenario, we wanted the model to answer “Manchester” instead of “London” whenever we asked about the UK’s capital.
 
@@ -161,11 +161,11 @@ We make two copies of the model. We apply this change only at layer 8 in the fir
 
 Then we give all three models the same practice questions. If the layer 8 edit reduces repetition and preserves accuracy while the layer 9 edit makes no difference, we’d pick layer 8, even though its arrow is shorter.
 
-Figure 27 from the self-rewriting paper shows why it’s worth testing several layers. The model grouped answers by whether they finished before the token limit, so even long answers without repetition could end up in the unfinished group. The two group averages were farthest apart in late layers, yet edits at layers 56 and 48 often hurt accuracy. The final layer 8 edit improved accuracy in all three practice tests.
+We can see why it’s worth testing several layers in the results below [[2]](#ref-2). The model grouped answers by whether they finished before the token limit, so even long answers without repetition could end up in the unfinished group. The two group averages were farthest apart in late layers, yet edits at layers 56 and 48 often hurt accuracy. The final layer 8 edit improved accuracy in all three practice tests.
 
 ![Figure 27. Most late-layer edits reduced accuracy. The final layer 8 edit gained 3.3, 1.1, and 8.5 percentage points across three practice tests.](./images/03-fan-figure-27.png)
 
-<p align="center"><em>Figure 27, reproduced from Jiajun Fan et al., <a href="https://arxiv.org/pdf/2611.21885v3#page=49">Language Models Can Rewrite Their Own Weights</a> (2026), p. 49.</em></p>
+<p align="center"><em>Accuracy changes after editing different layers. Reproduced from <a href="#ref-2">[2]</a>, Fig. 27, p. 49.</em></p>
 
 ### 3.3. How Do We Turn the Arrow Into a Weight Change?
 
@@ -201,8 +201,16 @@ In our rotated view, the first column points 5 units down. Multiplying by 0.4 gi
 
 For a column pointing somewhere in between, we shrink only its projection. Every adjustment is a multiple of the same vector, `[3, 4]`. That’s what makes the change to the matrix a **rank-one update**.
 
-In the paper, the model applied this rule to both the MLP and attention output matrices. Once we’ve chosen the direction and the percentage, we can calculate the new weights directly, without backpropagation.
+In the layer 8 experiment, the model applied this rule to both the MLP and attention output matrices [[2]](#ref-2). Once we’ve chosen the direction and the percentage, we can calculate the new weights directly, without backpropagation.
 
 A 5% reduction in the projection tells us exactly how we changed the matrix. It tells us nothing yet about how often the model will repeat itself. For that, we need to test the edited model on fresh questions, including ones that require long solutions.
 
 So far, we’ve designed the experiments and decided which edits to keep. Could another language model do that work for us?
+
+## References
+
+<a name="ref-1"></a>
+[1] K. Meng, D. Bau, A. Andonian, and Y. Belinkov, “[Locating and Editing Factual Associations in GPT](https://papers.nips.cc/paper_files/paper/2022/hash/6f1d43d5a82a37e89b0665b33bf3a182-Abstract-Conference.html),” *Advances in Neural Information Processing Systems*, vol. 35, 2022. [ROME implementation](https://github.com/kmeng01/rome/blob/main/rome/compute_v.py).
+
+<a name="ref-2"></a>
+[2] J. Fan et al., “[Language Models Can Rewrite Their Own Weights](https://arxiv.org/abs/2611.21885v3),” *arXiv preprint* arXiv:2611.21885v3, 2026. [Fig. 27, p. 49](https://arxiv.org/pdf/2611.21885v3#page=49).
