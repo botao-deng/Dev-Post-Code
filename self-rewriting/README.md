@@ -310,19 +310,19 @@ Both start with identical weights. The editor’s weights stay fixed, so it can 
 
 As in Section 4, training and gradient-based updates were prohibited. The editor could inspect the target’s hidden states, change its weights in Python, and compare both versions on the same practice problems. It had up to 20 forward passes and 200 Python executions to test its ideas. If none of the edits helped, it could leave the target’s weights unchanged.
 
-Before the editor made its first move, the researchers’ software ran the unedited target on 256 practice problems from DeepScaleR, one attempt per problem. It checked each final answer against the reference answer. If the target was still reasoning when it ran out of tokens, it got no credit [[2, Appendix E.1]](#ref-2).
+Before the editor began, Fan and colleagues gave the unedited target one attempt at each of 256 DeepScaleR practice problems. They used Math-Verify to check each final answer against the reference answer. If the target was still reasoning when it ran out of tokens, it got no credit [[2]](#ref-2).
 
-The editor received the graded responses and a summary showing how often the target ran out of tokens and how often its completed answers were correct [[2, Section 2.2]](#ref-2).
+The editor received the graded responses and a summary showing how often the target ran out of tokens and how often its completed answers were correct [[2]](#ref-2).
 
 ### 5.2. How Did the Model Improve Itself?
 
-With a limit of 4,096 tokens per answer, the target ran out of tokens on **80.5% of the practice problems**. Yet nearly every answer it finished was correct [[2, Table 9]](#ref-2). The editor set out to help the target finish more answers within the same token budget.
+With a limit of 4,096 tokens per answer, the target ran out of tokens on **80.5% of the practice problems**. Yet nearly every answer it finished was correct [[2]](#ref-2). The editor set out to help the target finish more answers within the same token budget.
 
 **One approach used the directional edit from Section 3.** The editor compared the target’s average hidden states across two groups of responses, 20 that finished and 20 that ran out of tokens. Based on its practice tests ([Fig.4](#figure-4)), the editor chose to weaken the direction separating the two groups by 5% in layer 8’s attention and MLP output matrices.
 
-On 490 held-out DeepScaleR problems, the unedited 27B target scored **57.2%**. With the layer 8 edit, its accuracy rose to **58.3%** [[2, Appendix E.4]](#ref-2).
+On 490 held-out DeepScaleR problems, the unedited 27B target scored **57.2%**. With the layer 8 edit, its accuracy rose to **58.3%** [[2]](#ref-2).
 
-**For its most effective edit, the editor chose a different approach.** It changed how quickly the target’s linear-attention layers let earlier information fade [[2, Appendix E.9]](#ref-2).
+**For its most effective edit, the editor chose a different approach.** It changed how quickly the target’s linear-attention layers let earlier information fade [[2]](#ref-2).
 
 Imagine the target has already calculated the `$12` tip but keeps going back to double-check the multiplication. The editor suspected that if earlier steps had less influence over what came next, the target might find it easier to move on.
 
@@ -336,7 +336,7 @@ Each linear-attention layer carries a summary of earlier tokens forward as it pr
 
 The bias was already part of Qwen’s architecture. **The editor chose to increase it by 0.5 in all 48 linear-attention layers.** It applied this change to the original target, independently of the layer 8 edit.
 
-On the same 490 problems, the share of responses that ran out of tokens fell from 33.6% to 26.1%. Accuracy rose from **57.2% to 63.8%**. The results tell us that the target finished more answers and got more right. They leave open how often it did so by breaking out of a loop [[2, Table 13]](#ref-2).
+On the same 490 problems, the share of responses that ran out of tokens fell from 33.6% to 26.1%. Accuracy rose from **57.2% to 63.8%**. The results tell us that the target finished more answers and got more right. They leave open how often it did so by breaking out of a loop [[2]](#ref-2).
 
 ## References
 
