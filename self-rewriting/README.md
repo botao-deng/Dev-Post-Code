@@ -248,7 +248,9 @@ The researchers gave Astra a clue. Their instructions explicitly mentioned a mod
 
 Astra could inspect and edit Qwen’s weights in Python. A separate tool let it run Qwen on practice problems and examine both the answers and the hidden states. The researchers prohibited Astra from training Qwen or using gradients to update its weights. That ruled out gradient descent.
 
-**How did Astra tell that Qwen was looping?** In the run with a budget of 50 forward passes, 85 of the first 96 practice answers hit the 32,768-token limit. A long calculation could do that too. So Astra checked the ends of the cut-off answers. On average, about 96% of the eight-token sequences there were duplicates [[4]](#ref-4).
+**How did Astra tell that Qwen was looping?** In the experiment that allowed 50 forward passes, Qwen finished just 11 of its first 96 practice answers. All 11 were correct. For the other 85, Qwen used up all 32,768 tokens it was allowed to generate and had to stop before giving a final answer [[4]](#ref-4).
+
+A long calculation could use up that many tokens, too. So Astra compared the beginning, middle, and end of several answers. Halfway through one response, Qwen was repeating the same sentence about why an hour of walking wouldn’t be enough to reach a destination. Thousands of tokens later, it was still repeating that sentence [[4]](#ref-4).
 
 **What did Astra change?** In Section 2, the desired answer was known in advance, “Manchester.” Astra wanted Qwen to finish its reasoning across many problems, whatever the answer was.
 
@@ -286,4 +288,4 @@ That leaves an intriguing question. Astra could study Qwen’s mistakes, propose
 [3] R. Takehi, J. Teoh, A. Zhang, and O. Khattab, “[Sparks of Weight-Space Programming: LLMs can natively read & write neural network weights](https://rikiyat.github.io/blog/weight-space-programming/),” research blog, Nov. 2, 2026, Experiment 8.
 
 <a name="ref-4"></a>
-[4] R. Takehi et al., “[Experiment 8. Astra edits Qwen3.5-0.8B’s weights to make it better at math](https://github.com/RikiyaT/lm_understand-logs/tree/main/exp8_math),” experiment logs, 2026. Run `p50c`. [Initial prompt](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/turns/t001/prompt.txt) · [Astra’s final report](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/work_notes/final_report.md) · [Paired results](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/final_answer.md).
+[4] R. Takehi et al., “[Experiment 8. Astra edits Qwen3.5-0.8B’s weights to make it better at math](https://github.com/RikiyaT/lm_understand-logs/tree/main/exp8_math),” experiment logs, 2026. Run `p50c`. [Initial prompt](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/turns/t001/prompt.txt) · [Sample answers](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/turns/t005/prompt.txt) · [Astra’s final report](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/work_notes/final_report.md) · [Paired results](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/final_answer.md).
