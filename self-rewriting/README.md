@@ -242,17 +242,23 @@ Remember the tip calculation in Section 3? The model got `$12` on its first try,
 
 Takehi and colleagues gave GPT-6 Astra a similar challenge. They asked it to improve a smaller model’s math performance by editing its weights directly [[3]](#ref-3). **Astra was the editor. Qwen3.5-0.8B was the model answering the math questions.**
 
-### 4.1. How Could Astra Change Qwen’s Weights?
+### 4.1. How Much Did Astra Have to Figure Out?
 
-The researchers gave Astra a Python session, much like a notebook, with Qwen’s weights already loaded. Astra could write code to inspect and change those weights. It could also pick practice problems, run Qwen on them, and read its answers. Astra had no access to gradients and couldn’t train Qwen [[3]](#ref-3).
+The researchers gave Astra a clue. Their instructions explicitly mentioned a model that repeats itself until it runs out of space. They offered that as an example of a problem worth fixing. Astra still had to establish whether it explained Qwen’s mistakes, locate the cause, and decide which weights to change [[4]](#ref-4).
 
-Of Qwen’s first 96 practice answers, **85 hit the 32,768-token limit**. Reading the answers revealed a familiar problem. Qwen often repeated the same text until it ran out of room.
+Astra could inspect and edit Qwen’s weights in Python. A separate tool let it run Qwen on practice problems and examine both the answers and the hidden states. Training and gradients were off limits [[4]](#ref-4).
 
-Astra traced the loops to a direction associated with repetition, much like the arrow in [Fig.3](#figure-3). It wrote code to remove the component along that direction from 64 columns of the MLP output matrix in each of two layers, 15 and 19. That changed about 0.016% of Qwen’s weights [[3]](#ref-3).
+**How did Astra tell that Qwen was looping?** In the run with a budget of 50 forward passes, 85 of the first 96 practice answers hit the 32,768-token limit. A long calculation could do that too. So Astra checked the ends of the cut-off answers. On average, about 96% of the eight-token sequences there were duplicates [[4]](#ref-4).
+
+**What did Astra change?** In Section 2, the desired answer was known in advance, “Manchester.” Astra wanted Qwen to finish its reasoning across many problems, whatever the answer was.
+
+Astra used the idea behind [Fig.3](#figure-3). It compared Qwen’s hidden states during productive reasoning and during loops to find a direction associated with repetition. It tested layers 15 and 19 separately and found that both MLPs contributed to the loop [[4]](#ref-4).
+
+In Section 3, the model weakened one direction by 5% across two entire output matrices. Astra chose a narrower, stronger edit. In each layer, it picked the 64 MLP neurons that contributed most to repetition. Each neuron corresponds to one column of the MLP’s output matrix. Astra changed those columns so their contribution along the repetition direction **reversed sign**. It left the attention weights alone [[4]](#ref-4).
 
 ### 4.2. Did Qwen Get Better at Math?
 
-[Fig.5](#figure-5) shows how Qwen performed on MATH-500, a set of 500 math problems Astra never saw. In this experiment, Astra could run up to 50 batches of examples through Qwen while developing the edit [[3]](#ref-3).
+[Fig.5](#figure-5) shows how Qwen performed on MATH-500, a set of 500 math problems Astra never saw. The results are for the 50-pass run [[3]](#ref-3).
 
 <a name="figure-5"></a>
 
@@ -261,6 +267,8 @@ Astra traced the loops to a direction associated with repetition, much like the 
 <p align="center"><strong>Fig.5</strong> <em>Qwen’s MATH-500 results before and after Astra’s edit</em><br>Data from <a href="#ref-3">[3]</a>, Experiment 8.</p>
 
 Accuracy rose from 7.9% to 48.1%. But think back to the tip. A model that finally submits `$12` gets credit for arithmetic it could already do.
+
+Astra’s own checks support that explanation. On a separate set of 1,152 practice problems, the edit turned 579 failures into correct answers. In 576 of those cases, the original answer had hit the token limit. Qwen still made math errors, sometimes left the final answer out of the required box, and occasionally generated long stretches of whitespace [[4]](#ref-4).
 
 The researchers also tried a model that rarely looped, Gemma 3 270M. Its mistakes included arithmetic errors and invalid algebraic steps. Even the best score after editing was less than one percentage point above Gemma’s original score [[3]](#ref-3).
 
@@ -276,3 +284,6 @@ That leaves an intriguing question. Astra could study Qwen’s mistakes, propose
 
 <a name="ref-3"></a>
 [3] R. Takehi, J. Teoh, A. Zhang, and O. Khattab, “[Sparks of Weight-Space Programming: LLMs can natively read & write neural network weights](https://rikiyat.github.io/blog/weight-space-programming/),” research blog, Nov. 2, 2026, Experiment 8.
+
+<a name="ref-4"></a>
+[4] R. Takehi et al., “[Experiment 8. Astra edits Qwen3.5-0.8B’s weights to make it better at math](https://github.com/RikiyaT/lm_understand-logs/tree/main/exp8_math),” experiment logs, 2026. Run `p50c`. [Initial prompt](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/turns/t001/prompt.txt) · [Astra’s final report](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/work_notes/final_report.md) · [Paired results](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/final_answer.md).
