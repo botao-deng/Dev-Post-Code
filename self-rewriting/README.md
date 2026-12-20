@@ -248,11 +248,11 @@ The researchers gave Astra a clue. Their instructions explicitly mentioned a mod
 
 Astra could inspect and edit Qwen’s weights in Python. A separate tool let it run Qwen on practice problems and examine both the answers and the hidden states. The researchers prohibited Astra from training Qwen or using gradients to update its weights. That ruled out gradient descent.
 
-**How did Astra tell that Qwen was looping?** In the experiment that allowed 50 forward passes, Qwen finished just 11 of its first 96 practice answers. All 11 were correct. For the other 85, Qwen used up all 32,768 tokens it was allowed to generate and had to stop before giving a final answer [[4]](#ref-4).
+**How did Astra tell that Qwen was looping?** In the 50-pass run, Astra started by giving Qwen 96 practice problems. Qwen finished 11 answers, all correct. The other 85 responses hit the 32,768-token limit [[4]](#ref-4).
 
 A long calculation could use up that many tokens, too. So Astra compared the beginning, middle, and end of several answers. Halfway through one response, Qwen was repeating the same sentence about why an hour of walking wouldn’t be enough to reach a destination. Thousands of tokens later, it was still repeating that sentence [[4]](#ref-4).
 
-**What did Astra change?** Astra used the idea behind [Fig.3](#figure-3). It compared Qwen’s hidden states during productive reasoning and during loops to find a direction associated with repetition. Astra tested two Transformer blocks separately and found that the MLP in each contributed to the loops.
+**What did Astra change?** Astra used the idea behind [Fig.3](#figure-3). It compared Qwen’s hidden states during productive reasoning and during loops to find a direction associated with repetition. It tested layers 15 and 19 separately, then edited both together. To check what the combined edit did, Astra measured how likely Qwen was to keep repeating a phrase. The edit made those repetitions less likely while barely changing the probabilities of the steps in solutions that were making progress [[4]](#ref-4).
 
 Qwen3.5-0.8B has 24 Transformer blocks. Each block has one dense MLP with 3,584 intermediate neurons. There’s no mixture of experts in this model [[5]](#ref-5).
 
@@ -267,7 +267,7 @@ For example, if a column contributed 1 unit along the chosen direction, the Sect
 
 ### 4.2. Did Qwen Get Better at Math?
 
-[Fig.5](#figure-5) shows how Qwen performed on MATH-500, a set of 500 math problems Astra never saw. The results are for the 50-pass run [[3]](#ref-3).
+[Fig.5](#figure-5) shows how Qwen performed on MATH-500, a set of 500 math problems Astra never saw. The researchers sampled four answers per problem and scored all 2,000 answers. The results are for the 50-pass run [[3]](#ref-3).
 
 <a name="figure-5"></a>
 
@@ -277,13 +277,21 @@ For example, if a column contributed 1 unit along the chosen direction, the Sect
 
 Accuracy rose from 7.9% to 48.1%. How much better did Qwen get at math? Think back to the tip example. Qwen might calculate that 15% of \$80 is `$12` and then get stuck repeating the calculation. Or it might get stuck before it ever works out the tip. Either way, it runs out of tokens without submitting an answer.
 
-In both cases, breaking the loop could improve Qwen’s score. If Qwen already had `$12`, it could finally submit it. If it was still working out the tip, it could use the remaining tokens to finish the calculation. The higher score alone can’t tell us whether Qwen’s mathematical reasoning improved.
+Breaking the loop helps in either case. Qwen can submit the answer it already has or use the remaining tokens to work it out. **Astra succeeded at the task the researchers gave it.** With thinking enabled and the same 32,768-token limit, Qwen ran out of tokens on 33.1% of its responses, down from 93.0%. It now answered nearly half the questions correctly [[3]](#ref-3). That’s a practical improvement even if Qwen used the same arithmetic skills all along.
 
-To see what Astra could do when repetition was rarely a problem, the researchers tried Gemma 3 270M. Gemma made arithmetic mistakes and took invalid steps in algebra. Astra couldn’t trace those errors to a single cause it could fix. Gemma’s best MATH-500 score after editing was 7.7%, up from 6.8% [[3]](#ref-3).
+What if Qwen had finished the calculation and come up with the wrong tip? Could Astra fix that kind of mistake, too?
 
-**So did Astra succeed with Qwen? Yes.** The researchers asked Astra to help Qwen solve more math problems and explicitly said that fixing repetition counted. Astra traced the loops to two layers and edited their weights. With the same token budget, Qwen hit the limit on 33% of its MATH-500 responses, down from 93%, and answered nearly half the questions correctly [[3]](#ref-3) [[4]](#ref-4).
+### 4.3. Could Astra Fix a Calculation Error?
 
-Now think back to the layer 8 edit in [Fig.4](#figure-4). In Qwen’s case, Astra chose which weights to change, and Qwen answered the math questions. In Fig.4, **the same model did both jobs** [[2]](#ref-2). How did it use its own mistakes to decide which weights to edit next?
+To explore that question, the researchers chose **Gemma 3 270M**, a model that rarely got stuck in loops. Astra found mistakes in arithmetic and algebra. In one experiment, it identified a neuron in layer 17 that responded strongly to numbers and doubled its contribution to the MLP’s output [[3]](#ref-3) [[4]](#ref-4).
+
+That edit earned the highest MATH-500 score of the four edits the researchers tested. Gemma’s accuracy rose from **6.8% to 7.7%**. Would the same edit help on a different set of problems?
+
+Astra had set aside 256 math problems before it began experimenting. Once it chose the edit, it tested both versions of Gemma on those problems, generating 12 answers per problem. Across 3,072 answers per version, the edit turned 83 wrong answers into correct ones and 86 correct answers into wrong ones. Accuracy went from 8.11% to 8.01% [[4]](#ref-4).
+
+**The small gain on MATH-500 didn’t carry over to this second set.** The [95% confidence interval for that separate test](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/gemma_followup/runs/g25b/final_answer.md) included both a small loss and a small gain. So we have no reliable evidence that doubling this neuron helped Gemma calculate more accurately.
+
+Those 83 gains and 86 losses are why it matters to test an edit before keeping it. For Qwen and Gemma, Astra ran those tests. In [Fig.4](#figure-4), **the model tested edits to its own weights** [[2]](#ref-2). What convinced it to keep the layer 8 edit after its attempts at layers 56 and 48 had hurt accuracy?
 
 ## References
 
@@ -297,7 +305,7 @@ Now think back to the layer 8 edit in [Fig.4](#figure-4). In Qwen’s case, Astr
 [3] R. Takehi, J. Teoh, A. Zhang, and O. Khattab, “[Sparks of Weight-Space Programming: LLMs can natively read & write neural network weights](https://rikiyat.github.io/blog/weight-space-programming/),” research blog, Nov. 2, 2026, Experiment 8.
 
 <a name="ref-4"></a>
-[4] R. Takehi et al., “[Experiment 8. Astra edits Qwen3.5-0.8B’s weights to make it better at math](https://github.com/RikiyaT/lm_understand-logs/tree/main/exp8_math),” experiment logs, 2026. Run `p50c`. [Initial prompt](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/turns/t001/prompt.txt) · [Sample answers](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/turns/t005/prompt.txt) · [Astra’s final report](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/work_notes/final_report.md) · [Paired results](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/final_answer.md).
+[4] R. Takehi et al., “[Experiment 8. Astra edits Qwen3.5-0.8B’s weights to make it better at math](https://github.com/RikiyaT/lm_understand-logs/tree/main/exp8_math),” experiment logs, 2026. Qwen run `p50c`. [Initial prompt](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/turns/t001/prompt.txt) · [Sample answers](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/turns/t005/prompt.txt) · [Astra’s final report](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/work_notes/final_report.md) · [Paired results](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/runs/p50c/final_answer.md). Gemma follow-up. [Evaluation and all four edits](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/gemma_followup/README.md) · [Layer 17 edit and confidence interval](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/gemma_followup/runs/g25b/final_answer.md) · [Paired answer counts](https://github.com/RikiyaT/lm_understand-logs/blob/main/exp8_math/gemma_followup/runs/g25b/work_notes/notes.md).
 
 <a name="ref-5"></a>
 [5] Qwen Team, “[Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B),” model card and [architecture configuration](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/config.json).
