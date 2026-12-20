@@ -277,7 +277,7 @@ For example, if a column contributed 1 unit along the chosen direction, the Sect
 
 Accuracy rose from 7.9% to 48.1%. How much better did Qwen get at math? Think back to the tip example. Qwen might calculate that 15% of \$80 is `$12` and then get stuck repeating the calculation. Or it might get stuck before it ever works out the tip. Either way, it runs out of tokens without submitting an answer.
 
-To tell those two cases apart, we’d need to know how far Qwen got before it started repeating itself. On a separate set of 1,152 practice problems, Qwen solved 579 problems it had previously missed. In 576 of those cases, the original response hit the token limit. But that was true of nearly every problem Qwen missed before the edit (1,023 of 1,030) [[4]](#ref-4). So we still don’t know how often Qwen had already figured out the answer and how often it needed the extra steps to solve the problem.
+In both cases, breaking the loop could improve Qwen’s score. If Qwen already had `$12`, it could finally submit it. If it was still working out the tip, it could use the remaining tokens to finish the calculation. Astra’s tests showed that the edit made Qwen less likely to repeat itself [[4]](#ref-4). That helps explain how Qwen could get more answers right using the math skills it already had. **The higher score alone doesn’t tell us whether Qwen also got better at mathematical reasoning.**
 
 The researchers also tried a model that rarely looped, Gemma 3 270M. Its mistakes included arithmetic errors and invalid algebraic steps. Even the best score after editing was less than one percentage point above Gemma’s original score [[3]](#ref-3).
 
