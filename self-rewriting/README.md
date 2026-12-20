@@ -293,6 +293,35 @@ So the clearest evidence we have is that **Astra helped Qwen break out of loops 
 
 We’ve seen how Astra edited the weights of two other models. **How can a model edit its own weights?** In the next section, we’ll return to the paper by Fan and colleagues [[2]](#ref-2) to see how they did it.
 
+## 5. How Can a Language Model Rewrite Its Own Weights?
+
+### 5.1. How Does Self-Rewriting Work?
+
+In Section 4, Astra examined Qwen’s behavior, identified a problem, and modified Qwen’s weights. What if we replaced Astra with Qwen itself?
+
+Fan and colleagues gave Qwen3.5-27B two roles [[2]](#ref-2).
+
+- **Editor.** The model analyzes its mistakes, writes Python code, and decides which weights to change.
+- **Target.** The model answers questions using either its original or modified weights.
+
+Both start with identical weights. Throughout the experiment, the editor’s weights remain unchanged, so it can evaluate its modifications even if an edit breaks the target.
+
+The researchers gave the model three tools.
+
+| Tool | What the model can do |
+|---|---|
+| `generate` | Answer practice questions using its original or modified weights. |
+| `read` | Inspect its hidden states on examples of its choice. |
+| `code` | Read and modify its weight matrices using Python. |
+
+The researchers also provided a helper function that performs the directional edit we explored in Section 3. The model could choose whether to use it, which layers to edit, which direction to weaken, and by how much.
+
+As in Section 4, training and gradient-based updates were prohibited.
+
+The model began with a report summarizing its performance on a set of math problems. It had a limited budget of 20 forward passes and 200 Python executions to investigate its mistakes and test potential edits.
+
+**If none of its edits showed convincing improvements, it could leave its weights unchanged.**
+
 ## References
 
 <a name="ref-1"></a>
