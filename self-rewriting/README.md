@@ -275,13 +275,21 @@ For example, if a column contributed 1 unit along the chosen direction, the Sect
 
 <p align="center"><strong>Fig.5</strong> <em>Qwen’s MATH-500 results before and after Astra’s edit</em><br>Data from <a href="#ref-3">[3]</a>, Experiment 8.</p>
 
-Accuracy rose from 7.9% to 48.1%. To see how that could happen without any improvement in arithmetic, think back to the tip example.
+Qwen’s accuracy jumped from 7.9% to 48.1%. What changed in the answers Qwen used to get wrong?
 
-Suppose Qwen works out that 15% of \$80 is `$12`, then repeats the same steps until it runs out of tokens. Breaking the loop lets Qwen submit the correct answer it already had. If Qwen gets stuck before it works out the tip, breaking the loop gives it time to keep working. It could still get the answer wrong.
+Think back to the 15% tip on an \$80 bill. Suppose the edited model gives us the right answer, `$12`. What did the original model do?
 
-What if Qwen got the arithmetic wrong in the first place? To see whether Astra could fix arithmetic errors, the researchers tried **Gemma 3 270M**, which rarely got stuck in loops [[3]](#ref-3). The best of Astra’s four edits raised Gemma’s MATH-500 score from 6.8% to 7.7%. On a separate set of problems, the same edit introduced about as many errors as it fixed [[4]](#ref-4).
+Maybe it had already worked out that the tip was `$12`, but it kept repeating the same steps until it ran out of tokens. In that case, breaking the loop was enough for Qwen to submit the answer it already had.
 
-So what did Astra achieve with Qwen? By reducing repetition, it helped Qwen answer more questions correctly within the same token budget. **That’s a real improvement in performance. The higher score alone doesn’t show that Qwen got better at arithmetic.**
+Or maybe Qwen got the arithmetic wrong. Suppose it originally added \$8 for the first 10% and another \$8 for the remaining 5%, giving us a \$16 tip. This time, it gets the 5% right and adds just \$4. Here the edit would have corrected an arithmetic error.
+
+**Both changes would earn Qwen the same point.** How much of the gain could we explain by breaking the loops?
+
+[Fig.5](#figure-5) gives us one clue. With the same token budget, Qwen ran out of tokens on 33.1% of its responses after the edit, down from 93.0%. To explore whether Astra could also fix arithmetic errors, the researchers turned to **Gemma 3 270M**, which rarely got stuck in loops [[3]](#ref-3).
+
+The best of Astra’s four edits raised Gemma’s MATH-500 score from 6.8% to 7.7%. On a separate set of problems, though, that same edit introduced about as many errors as it fixed [[4]](#ref-4).
+
+So the clearest evidence we have is that **Astra helped Qwen break out of loops and solve more problems within the same token budget**. That was one of the researchers’ goals. How much of the gain, if any, came from better arithmetic remains an open question.
 
 In both experiments, Astra chose which weights to change and tested the results on another model. Now think back to [Fig.4](#figure-4). There, **the model tested changes to its own weights** [[2]](#ref-2). How did it decide to keep the layer 8 edit after its attempts at layers 56 and 48 hurt accuracy?
 
