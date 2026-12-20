@@ -35,13 +35,13 @@ Then a coworker sends us an email.
 
 > Are you free for lunch?
 
-“Free” means something different here. Our filter still adds the same two points. As [Figure 1](#figure-1) shows, the invitation’s spam probability jumps from 40% to 83%.
+“Free” means something different here. Our filter still adds the same two points. As [Fig.1](#figure-1) shows, the invitation’s spam probability jumps from 40% to 83%.
 
 <a name="figure-1"></a>
 
 ![Adding 2 to the weight of “free” raises the prize email’s spam probability from 27% to 73% and the lunch invitation’s from 40% to 83%. The meeting reminder stays at 12%.](./images/01-spam-filter.png)
 
-<p align="center"><strong>Figure 1.</strong> <em>How increasing the weight of “free” affects three emails</em></p>
+<p align="center"><strong>Fig.1</strong> <em>How increasing the weight of “free” affects three emails</em></p>
 
 We picked “free” and added two points by hand. How would training decide which weights to change, and by how much?
 
@@ -59,13 +59,13 @@ In a language model, there’s no weight labeled “capital of the UK.” **How 
 
 The UK’s capital is London. For a thought experiment, let’s imagine the UK moves its capital to Manchester. Our model still answers “London.”
 
-[Figure 2](#figure-2) shows how we’ll check the edit. We want the model to answer “Manchester” however we phrase the capital question. When we ask about the UK’s currency, we still want it to say “the pound.”
+[Fig.2](#figure-2) shows how we’ll check the edit. We want the model to answer “Manchester” however we phrase the capital question. When we ask about the UK’s currency, we still want it to say “the pound.”
 
 <a name="figure-2"></a>
 
 ![In our fictional scenario, two questions about the UK capital should now yield Manchester. The currency should still be the pound.](./images/02-model-editing.png)
 
-<p align="center"><strong>Figure 2.</strong> <em>Which answers should change if the UK moves its capital?</em></p>
+<p align="center"><strong>Fig.2</strong> <em>Which answers should change if the UK moves its capital?</em></p>
 
 ### 2.1. Where Should We Edit the Model?
 
@@ -183,19 +183,19 @@ Suppose the model generates `$12.` in three tokens. Let’s look at layer 8 for 
 
 In [Table 4](#table-4), the first numbers (1, 2, 3) average to 2. The second numbers (2, 4, 3) average to 3. That gives us `[2, 3]` for the short answer. Even if the long answer runs to 500 tokens, averaging its 500 vectors gives us a single point, too.
 
-We repeat this at each layer. Now we have **one vector per response per layer**. [Figure 3](#figure-3) shows the same six answers at layers 8 and 9. Each open circle represents one answer. Each filled circle marks the average of the three answers in its group.
+We repeat this at each layer. Now we have **one vector per response per layer**. [Fig.3](#figure-3) shows the same six answers at layers 8 and 9. Each open circle represents one answer. Each filled circle marks the average of the three answers in its group.
 
 <a name="figure-3"></a>
 
 ![The arrow between the two group averages goes from (2, 2) to (5, 6) at layer 8 and from (2, 2) to (8, 10) at layer 9. Both plots use the same scale.](./images/03-behavior-direction.png)
 
-<p align="center"><strong>Figure 3.</strong> <em>How answers that finish and answers that repeat cluster at layers 8 and 9</em></p>
+<p align="center"><strong>Fig.3</strong> <em>How answers that finish and answers that repeat cluster at layers 8 and 9</em></p>
 
 At layer 8, the arrow goes from `[2, 2]` to `[5, 6]`. That gives us a direction to test, `[3, 4]`. At layer 9, the arrow goes six units right and eight units up. In this example, it’s twice as long.
 
 ### 3.2. How Do We Choose Which Layer to Edit?
 
-The two group averages are farther apart at layer 9 in [Figure 3](#figure-3). Does that mean editing layer 9 will do more to prevent repetition?
+The two group averages are farther apart at layer 9 in [Fig.3](#figure-3). Does that mean editing layer 9 will do more to prevent repetition?
 
 **Not necessarily.** In our example, the answers that repeat are also much longer. What if layer 9’s arrow mainly reflects answer length?
 
@@ -203,35 +203,35 @@ We can check by comparing two answers of the same length to our tip question. Su
 
 If both land near the orange “Repeats” group at layer 9, we have a reason to be cautious. Weakening that signal might cut short a useful explanation just as easily as it cuts short a loop.
 
-So how do we decide between layers 8 and 9? For each token, we can measure how much of the layer’s contribution points along the corresponding arrow in [Figure 3](#figure-3). **What happens if we reduce that amount by 5%?**
+So how do we decide between layers 8 and 9? For each token, we can measure how much of the layer’s contribution points along the corresponding arrow in [Fig.3](#figure-3). **What happens if we reduce that amount by 5%?**
 
 We make two copies of the model. We apply this change only at layer 8 in the first copy and only at layer 9 in the second. We’ll work through the calculation in Section 3.3.
 
 Then we give all three models the same practice questions. If the layer 8 edit reduces repetition and preserves accuracy while the layer 9 edit makes no difference, we’d pick layer 8, even though its arrow is shorter.
 
-[Figure 4](#figure-4) shows why it’s worth testing several layers [[2]](#ref-2). The model grouped answers by whether they finished before the token limit, so even long answers without repetition could end up in the unfinished group. The two group averages were farthest apart in late layers, yet edits at layers 56 and 48 often hurt accuracy. The final layer 8 edit improved accuracy in all three practice tests.
+[Fig.4](#figure-4) shows why it’s worth testing several layers [[2]](#ref-2). The model grouped answers by whether they finished before the token limit, so even long answers without repetition could end up in the unfinished group. The two group averages were farthest apart in late layers, yet edits at layers 56 and 48 often hurt accuracy. The final layer 8 edit improved accuracy in all three practice tests.
 
 <a name="figure-4"></a>
 
 ![Most late-layer edits reduced accuracy. The final layer 8 edit gained 3.3, 1.1, and 8.5 percentage points across three practice tests.](./images/03-fan-figure-27.png)
 
-<p align="center"><strong>Figure 4.</strong> <em>Changes in accuracy after editing different layers.</em> Reproduced from <a href="#ref-2">[2]</a>, Fig. 27, p. 49.</p>
+<p align="center"><strong>Fig.4</strong> <em>Changes in accuracy after editing different layers.</em> Reproduced from <a href="#ref-2">[2]</a>, Fig.27, p. 49.</p>
 
 ### 3.3. How Do We Turn the Arrow Into a Weight Change?
 
 In Section 2.2, we knew which word we wanted the model to predict. Here, the right answer changes with every question. What we have instead is a pattern shared by the responses that repeat.
 
-Look back at layer 8 in [Figure 3](#figure-3). The arrow from the answers that finish to the answers that repeat points in the direction `[3, 4]`. If a layer keeps pushing the model’s hidden state in that direction, could a slightly smaller push make it easier to finish? That’s the hypothesis we’re testing.
+Look back at layer 8 in [Fig.3](#figure-3). The arrow from the answers that finish to the answers that repeat points in the direction `[3, 4]`. If a layer keeps pushing the model’s hidden state in that direction, could a slightly smaller push make it easier to finish? That’s the hypothesis we’re testing.
 
 **What exactly gets smaller?** The hidden state is the output of the whole layer at one token position. In our example, layer 8 takes the incoming hidden state and adds contributions from attention and the MLP. Let’s focus on what the MLP adds for one token.
 
-Let’s rotate the layer 8 plot in [Figure 3](#figure-3) clockwise until the arrow points to the right. In [Figure 5](#figure-5), the arrow forms the long side of a right triangle with sides of 3 and 4 units. Rotating it keeps its length the same, so all 5 units now point to the right.
+Let’s rotate the layer 8 plot in [Fig.3](#figure-3) clockwise until the arrow points to the right. In [Fig.5](#figure-5), the arrow forms the long side of a right triangle with sides of 3 and 4 units. Rotating it keeps its length the same, so all 5 units now point to the right.
 
 <a name="figure-5"></a>
 
-<p align="center"><img src="./images/03-layer-8-rotation.png" width="500" alt="The arrow forms the hypotenuse of a 3–4–5 right triangle. Its length is the square root of 3 squared plus 4 squared, or 5 units. After rotation it spans 5 units horizontally."></p>
+<p align="center"><img src="./images/03-layer-8-rotation-345.png" width="500" alt="The arrow forms the hypotenuse of a 3–4–5 right triangle. Its length is the square root of 3 squared plus 4 squared, or 5 units. After rotation it spans 5 units horizontally."></p>
 
-<p align="center"><strong>Figure 5.</strong> <em>The layer 8 arrow before and after rotation</em></p>
+<p align="center"><strong>Fig.5</strong> <em>The layer 8 arrow before and after rotation</em></p>
 
 Now we can describe the MLP’s contribution in two parts. Suppose it moves us 5 units to the right and 2 units down.
 
@@ -253,13 +253,13 @@ In [Table 5](#table-5), we reduced the horizontal part by 5% and left the vertic
 
 **How do we make that happen for every token?** Let’s look at the MLP’s final multiplication for one token, back in the original coordinates. Suppose two neurons feed into this step and their activations are `[0.4, 1]`. We’ll leave out the bias.
 
-Each **row** gives us the weights we use to calculate one output. Each **column** shows how one neuron contributes to both outputs. Both calculations in [Figure 6](#figure-6) give us the same output, `[4.6, 2.8]`.
+Each **row** gives us the weights we use to calculate one output. Each **column** shows how one neuron contributes to both outputs. Both calculations in [Fig.6](#figure-6) give us the same output, `[4.6, 2.8]`.
 
 <a name="figure-6"></a>
 
 ![By rows, we calculate each output separately. By columns, we add 0.4 times the first column to 1 times the second. Both give us 4.6 and 2.8.](./images/03-mlp-rows-and-columns.png)
 
-<p align="center"><strong>Figure 6.</strong> <em>Two ways to compute the same MLP output</em></p>
+<p align="center"><strong>Fig.6</strong> <em>Two ways to compute the same MLP output</em></p>
 
 Why look at columns? Every token uses the same columns, even when the activations change. If we shrink each column’s projection onto the arrow by 5%, the projection of their weighted sum shrinks by 5% too.
 
@@ -293,4 +293,4 @@ So far, we’ve designed the experiments and decided which edits to keep. Could 
 [1] K. Meng, D. Bau, A. Andonian, and Y. Belinkov, “[Locating and Editing Factual Associations in GPT](https://papers.nips.cc/paper_files/paper/2022/hash/6f1d43d5a82a37e89b0665b33bf3a182-Abstract-Conference.html),” *Advances in Neural Information Processing Systems*, vol. 35, 2022. [ROME implementation](https://github.com/kmeng01/rome/blob/main/rome/compute_v.py).
 
 <a name="ref-2"></a>
-[2] J. Fan et al., “[Language Models Can Rewrite Their Own Weights](https://arxiv.org/abs/2611.21885v3),” *arXiv preprint* arXiv:2611.21885v3, 2026. [Fig. 27, p. 49](https://arxiv.org/pdf/2611.21885v3#page=49).
+[2] J. Fan et al., “[Language Models Can Rewrite Their Own Weights](https://arxiv.org/abs/2611.21885v3),” *arXiv preprint* arXiv:2611.21885v3, 2026. [Fig.27, p. 49](https://arxiv.org/pdf/2611.21885v3#page=49).
