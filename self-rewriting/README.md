@@ -254,7 +254,7 @@ A long calculation could use up that many tokens, too. So Astra compared the beg
 
 **What did Astra change?** Astra used the idea behind [Fig.3](#figure-3). It compared Qwen’s hidden states during productive reasoning and during loops to find a direction associated with repetition. Astra tested two Transformer blocks separately and found that the MLP in each contributed to the loops.
 
-Qwen3.5-0.8B has 24 Transformer blocks, numbered 0 through 23 in the code. Each block has one dense MLP with 3,584 intermediate neurons. There’s no mixture of experts in this model [[5]](#ref-5).
+Qwen3.5-0.8B has 24 Transformer blocks. Each block has one dense MLP with 3,584 intermediate neurons. There’s no mixture of experts in this model [[5]](#ref-5).
 
 Astra selected **64 neurons in block 15 and another 64 in block 19**. For each selected neuron, it changed one column of the MLP’s output matrix, the weights that determine how that neuron contributes to the hidden state. The final edit left attention untouched [[4]](#ref-4).
 
