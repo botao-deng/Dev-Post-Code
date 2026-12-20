@@ -275,9 +275,9 @@ For example, if a column contributed 1 unit along the chosen direction, the Sect
 
 <p align="center"><strong>Fig.5</strong> <em>Qwen’s MATH-500 results before and after Astra’s edit</em><br>Data from <a href="#ref-3">[3]</a>, Experiment 8.</p>
 
-Accuracy rose from 7.9% to 48.1%. But think back to the tip. A model that finally submits `$12` gets credit for arithmetic it could already do.
+Accuracy rose from 7.9% to 48.1%. How much of that gain came from better math? Think back to the tip example. Suppose Qwen correctly calculates that 15% of \$80 is `$12`, then repeats the calculation until it runs out of tokens. If Astra’s edit helps Qwen stop repeating itself and submit `$12` as its final answer, Qwen earns credit even though its arithmetic hasn’t changed.
 
-Astra’s own checks support that explanation. On a separate set of 1,152 practice problems, the edit turned 579 failures into correct answers. In 576 of those cases, the original answer had hit the token limit. Qwen still made math errors, sometimes left the final answer out of the required box, and occasionally generated long stretches of whitespace [[4]](#ref-4).
+How often did Qwen run out of tokens on problems it later got right? On a separate set of 1,152 practice problems, Astra identified 579 problems that Qwen missed before the edit and solved correctly afterward. In 576 of those 579 cases, the original response had hit the token limit [[4]](#ref-4). That suggests much of the gain came from helping Qwen finish its answers. The counts alone can’t tell us how often Qwen had already worked out the correct answer before it ran out of tokens.
 
 The researchers also tried a model that rarely looped, Gemma 3 270M. Its mistakes included arithmetic errors and invalid algebraic steps. Even the best score after editing was less than one percentage point above Gemma’s original score [[3]](#ref-3).
 
