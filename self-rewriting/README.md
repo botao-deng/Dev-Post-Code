@@ -326,7 +326,7 @@ Fan and colleagues asked the editor model to investigate why the target left so 
 
 To see the idea, imagine the target has already calculated the `$12` tip but keeps going back to double-check the multiplication. The editor suspected that if earlier steps had less influence on what came next, the target might find it easier to move on.
 
-Each of Qwen’s *linear-attention layers* keeps a fixed-size summary of earlier tokens. As it processes each new token, the layer updates that summary and reads from it without looking up every previous token’s key and value. I explore this idea in more detail in [From GPT-2 to Kimi K3: How Language Models Learned to Manage Memory](https://aiadvances.org/from-gpt-2-to-kimi-k3-how-language-models-learned-to-manage-memory-e0e08ac195be).
+Each of Qwen’s *linear-attention layers* keeps a fixed-size summary of earlier tokens. As it processes each new token, the layer updates that summary and reads from it without looking up every previous token’s key and value. I explore this idea in more detail in an earlier blog post [[6]](#ref-6).
 
 A parameter called the *time-step bias* helps control how much of that summary carries over. As [Fig.6](#figure-6) illustrates, raising the bias makes earlier information fade faster.
 
@@ -356,3 +356,6 @@ On the same 490 problems, the share of responses that ran out of tokens fell fro
 
 <a name="ref-5"></a>
 [5] Qwen Team, “[Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B),” model card and [architecture configuration](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/config.json).
+
+<a name="ref-6"></a>
+[6] Bato, “[From GPT-2 to Kimi K3: How Language Models Learned to Manage Memory](https://aiadvances.org/from-gpt-2-to-kimi-k3-how-language-models-learned-to-manage-memory-e0e08ac195be),” *AI Advances*, Aug. 15, 2026.
