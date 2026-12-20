@@ -205,7 +205,7 @@ If both land near the orange “Repeats” group at layer 9, we have a reason to
 
 So how do we decide between layers 8 and 9? For each token, we can measure how much of the layer’s contribution points along the corresponding arrow in [Fig.3](#figure-3). **What happens if we reduce that amount by 5%?**
 
-We make two copies of the model. We apply this change only at layer 8 in the first copy and only at layer 9 in the second. We’ll work through the calculation in Section 3.3.
+We make two copies of the model. We apply this change only at layer 8 in the first copy and only at layer 9 in the second. In Section 3.3, we’ll see how to make that change directly in the weights.
 
 Then we give all three models the same practice questions. If the layer 8 edit reduces repetition and preserves accuracy while the layer 9 edit makes no difference, we’d pick layer 8, even though its arrow is shorter.
 
@@ -217,73 +217,17 @@ Then we give all three models the same practice questions. If the layer 8 edit r
 
 <p align="center"><strong>Fig.4</strong> <em>Changes in accuracy after editing different layers.</em> Reproduced from <a href="#ref-2">[2]</a>, Fig.27, p. 49.</p>
 
-### 3.3. How Do We Turn the Arrow Into a Weight Change?
+### 3.3. How Do We Weaken a Direction by Editing the Weights?
 
-In Section 2.2, we knew which word we wanted the model to predict. Here, the right answer changes with every question. What we have instead is a pattern shared by the responses that repeat.
+Let’s try the 5% edit at layer 8. The arrow in [Fig.3](#figure-3) tells us **which direction to weaken**. We choose **how much** to weaken it.
 
-Look back at layer 8 in [Fig.3](#figure-3). The arrow from the answers that finish to the answers that repeat points in the direction `[3, 4]`. If a layer keeps pushing the model’s hidden state in that direction, could a slightly smaller push make it easier to finish? That’s the hypothesis we’re testing.
+Layer 8 uses two weight matrices to add information to the hidden state, one for attention and one for the MLP. For each token, we want to shrink only the part of each matrix’s output that lines up with the arrow. If an output points entirely along the arrow, it gets 5% shorter. If it’s perpendicular to the arrow, it stays exactly the same.
 
-**What exactly gets smaller?** The hidden state is the output of the whole layer at one token position. In our example, layer 8 takes the incoming hidden state and adds contributions from attention and the MLP. Let’s focus on what the MLP adds for one token.
+We could apply that rule to every output as the model runs. But because matrix multiplication is linear, we can build the rule into the weights once. **The current weights, the direction, and the percentage give us everything we need to calculate the new weights directly, without backpropagation.**
 
-Let’s rotate the layer 8 plot in [Fig.3](#figure-3) clockwise until the arrow points to the right. In [Fig.5](#figure-5), the arrow forms the long side of a right triangle with sides of 3 and 4 units. Rotating it keeps its length the same, so all 5 units now point to the right.
+For any input, the correction points along the same line. That’s what makes the change to each matrix a *rank-one update*. For the math, see [[2, p. 50]](https://arxiv.org/pdf/2611.21885v3#page=50).
 
-<a name="figure-5"></a>
-
-<p align="center"><img src="./images/03-layer-8-rotation-345.png" width="500" alt="The arrow forms the hypotenuse of a 3–4–5 right triangle. Its length is the square root of 3 squared plus 4 squared, or 5 units. After rotation it spans 5 units horizontally."></p>
-
-<p align="center"><strong>Fig.5</strong> <em>The layer 8 arrow before and after rotation</em></p>
-
-Now we can describe the MLP’s contribution in two parts. Suppose it moves us 5 units to the right and 2 units down.
-
-<a name="table-5"></a>
-
-<p align="center"><strong>Table 5.</strong> <em>The MLP’s contribution before and after a 5% reduction along the arrow</em></p>
-
-<table align="center">
-  <thead>
-    <tr><th align="left">MLP contribution</th><th align="right">Along the arrow</th><th align="right">Perpendicular to it</th></tr>
-  </thead>
-  <tbody>
-    <tr><td align="left">Before the edit</td><td align="right">5</td><td align="right">−2</td></tr>
-    <tr><td align="left">After the edit</td><td align="right">4.75</td><td align="right">−2</td></tr>
-  </tbody>
-</table>
-
-In [Table 5](#table-5), we reduced the horizontal part by 5% and left the vertical part alone. That horizontal part is the *projection* onto our arrow. For a token with no movement along the arrow, the edit changes nothing. If the movement points in the opposite direction, we shrink its magnitude by 5% too.
-
-**How do we make that happen for every token?** Let’s look at the MLP’s final multiplication for one token, back in the original coordinates. Suppose two neurons feed into this step and their activations are `[0.4, 1]`. We’ll leave out the bias.
-
-Each **row** gives us the weights we use to calculate one output. Each **column** shows how one neuron contributes to both outputs. Both calculations in [Fig.6](#figure-6) give us the same output, `[4.6, 2.8]`.
-
-<a name="figure-6"></a>
-
-![By rows, we calculate each output separately. By columns, we add 0.4 times the first column to 1 times the second. Both give us 4.6 and 2.8.](./images/03-mlp-rows-and-columns.png)
-
-<p align="center"><strong>Fig.6</strong> <em>Two ways to compute the same MLP output</em></p>
-
-Why look at columns? Every token uses the same columns, even when the activations change. If we shrink each column’s projection onto the arrow by 5%, the projection of their weighted sum shrinks by 5% too.
-
-<a name="table-6"></a>
-
-<p align="center"><strong>Table 6.</strong> <em>How the 5% reduction changes the MLP’s output weights</em></p>
-
-<table align="center">
-  <thead>
-    <tr><th align="left">Column</th><th align="left">Original weights</th><th align="left">Edited weights</th><th align="left">Why?</th></tr>
-  </thead>
-  <tbody>
-    <tr><td align="left">First</td><td align="left"><code>[4, −3]</code></td><td align="left"><code>[4, −3]</code></td><td align="left">Perpendicular to the arrow</td></tr>
-    <tr><td align="left">Second</td><td align="left"><code>[3, 4]</code></td><td align="left"><code>[2.85, 3.8]</code></td><td align="left">Entirely along the arrow, so we multiply by 0.95</td></tr>
-  </tbody>
-</table>
-
-Let’s check the weights in [Table 6](#table-6). In our rotated view, the first column points 5 units down. Multiplying by 0.4 gives us 2 units down. The second column contributes all the rightward movement, so editing it takes us from 5 units right to 4.75, just as in [Table 5](#table-5).
-
-For a column pointing somewhere in between, we shrink only its projection. Every adjustment is a multiple of the same vector, `[3, 4]`. That’s what makes the change to the matrix a **rank-one update**.
-
-In the layer 8 experiment, the model applied this rule to both the MLP and attention output matrices [[2]](#ref-2). Once we’ve chosen the direction and the percentage, we can calculate the new weights directly, without backpropagation.
-
-A 5% reduction in the projection tells us exactly how we changed the matrix. It tells us nothing yet about how often the model will repeat itself. For that, we need to test the edited model on fresh questions, including ones that require long solutions.
+Does a 5% reduction mean the model repeats itself 5% less often? We can’t tell from the weights alone. That’s why we test the edited model on fresh questions.
 
 So far, we’ve designed the experiments and decided which edits to keep. Could another language model do that work for us?
 
