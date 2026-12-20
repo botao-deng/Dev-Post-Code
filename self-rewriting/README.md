@@ -18,9 +18,14 @@ Our filter recognizes all five words in the subject line, so all five features a
 
 <p align="center"><strong>Table 1.</strong> <em>How the five words and the bias add up to a spam score of −1</em></p>
 
-| Bias | “claim” | “your” | “free” | “prize” | “today” | Total score |
-|---:|---:|---:|---:|---:|---:|---:|
-| −2 | 0 | 0 | +0.6 | +0.4 | 0 | −1 |
+<table align="center">
+  <thead>
+    <tr><th align="right">Bias</th><th align="right">“claim”</th><th align="right">“your”</th><th align="right">“free”</th><th align="right">“prize”</th><th align="right">“today”</th><th align="right">Total score</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="right">−2</td><td align="right">0</td><td align="right">0</td><td align="right">+0.6</td><td align="right">+0.4</td><td align="right">0</td><td align="right">−1</td></tr>
+  </tbody>
+</table>
 
 The sigmoid function turns the score of −1 in [Table 1](#table-1) into a spam probability of 27%. Our filter sends anything below 50% to the inbox.
 
@@ -76,15 +81,20 @@ Let’s save these vectors as shown in [Table 2](#table-2), one per cell. Column
 
 <p align="center"><strong>Table 2.</strong> <em>Input embeddings and hidden states for “The capital of the UK is”</em></p>
 
-| Stage | A (The) | B (capital) | C (of) | D (the) | E (UK) | F (is) |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|
-| Input embeddings | A0 | B0 | C0 | D0 | **E0** | F0 |
-| After layer 1 | A1 | B1 | C1 | D1 | **E1** | F1 |
-| … | … | … | … | … | … | … |
-| After layer 8 | A8 | B8 | C8 | D8 | **E8** | F8 |
-| … | … | … | … | … | … | … |
-| After layer 12 | A12 | B12 | C12 | D12 | **E12** | F12 |
-| … | … | … | … | … | … | … |
+<table align="center">
+  <thead>
+    <tr><th align="left">Stage</th><th align="center">A (The)</th><th align="center">B (capital)</th><th align="center">C (of)</th><th align="center">D (the)</th><th align="center">E (UK)</th><th align="center">F (is)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="left">Input embeddings</td><td align="center">A0</td><td align="center">B0</td><td align="center">C0</td><td align="center">D0</td><td align="center"><strong>E0</strong></td><td align="center">F0</td></tr>
+    <tr><td align="left">After layer 1</td><td align="center">A1</td><td align="center">B1</td><td align="center">C1</td><td align="center">D1</td><td align="center"><strong>E1</strong></td><td align="center">F1</td></tr>
+    <tr><td align="left">…</td><td align="center">…</td><td align="center">…</td><td align="center">…</td><td align="center">…</td><td align="center">…</td><td align="center">…</td></tr>
+    <tr><td align="left">After layer 8</td><td align="center">A8</td><td align="center">B8</td><td align="center">C8</td><td align="center">D8</td><td align="center"><strong>E8</strong></td><td align="center">F8</td></tr>
+    <tr><td align="left">…</td><td align="center">…</td><td align="center">…</td><td align="center">…</td><td align="center">…</td><td align="center">…</td><td align="center">…</td></tr>
+    <tr><td align="left">After layer 12</td><td align="center">A12</td><td align="center">B12</td><td align="center">C12</td><td align="center">D12</td><td align="center"><strong>E12</strong></td><td align="center">F12</td></tr>
+    <tr><td align="left">…</td><td align="center">…</td><td align="center">…</td><td align="center">…</td><td align="center">…</td><td align="center">…</td><td align="center">…</td></tr>
+  </tbody>
+</table>
 
 Now we add random noise to a copy of E0. Through attention, “is” can pick up information from “UK,” so changing E0 can affect the prediction. Suppose the probability of “London” drops from 90% to 10%.
 
@@ -100,12 +110,17 @@ Now we add random noise to a copy of E0. Through attention, “is” can pick up
 
 <p align="center"><strong>Table 3.</strong> <em>How restoring E8 or E12 changes the probability of “London”</em></p>
 
-| Run | What we restore | Probability of “London” |
-|---|---|---:|
-| Original input | - | 90% |
-| Noisy input | - | 10% |
-| Same noisy input | E8 only | 12% |
-| Same noisy input | E12 only | 75% |
+<table align="center">
+  <thead>
+    <tr><th align="left">Run</th><th align="left">What we restore</th><th align="right">Probability of “London”</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="left">Original input</td><td align="left">-</td><td align="right">90%</td></tr>
+    <tr><td align="left">Noisy input</td><td align="left">-</td><td align="right">10%</td></tr>
+    <tr><td align="left">Same noisy input</td><td align="left">E8 only</td><td align="right">12%</td></tr>
+    <tr><td align="left">Same noisy input</td><td align="left">E12 only</td><td align="right">75%</td></tr>
+  </tbody>
+</table>
 
 Restoring E12 brings the probability from 10% to 75%. That tells us this hidden state helped the model recall London. We still need to decide which part of the layer to edit.
 
@@ -157,9 +172,14 @@ Suppose the model generates `$12.` in three tokens. Let’s look at layer 8 for 
 
 <p align="center"><strong>Table 4.</strong> <em>Layer 8 hidden states for the three tokens in <code>$12.</code></em></p>
 
-| Answer token | `$` | `12` | `.` |
-|---|---|---|---|
-| Layer 8 hidden state | `[1, 2]` | `[2, 4]` | `[3, 3]` |
+<table align="center">
+  <thead>
+    <tr><th align="left">Answer token</th><th align="left"><code>$</code></th><th align="left"><code>12</code></th><th align="left"><code>.</code></th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="left">Layer 8 hidden state</td><td align="left"><code>[1, 2]</code></td><td align="left"><code>[2, 4]</code></td><td align="left"><code>[3, 3]</code></td></tr>
+  </tbody>
+</table>
 
 In [Table 4](#table-4), the first numbers (1, 2, 3) average to 2. The second numbers (2, 4, 3) average to 3. That gives us `[2, 3]` for the short answer. Even if the long answer runs to 500 tokens, averaging its 500 vectors gives us a single point, too.
 
@@ -211,10 +231,15 @@ Imagine rotating the layer 8 plot in [Figure 3](#figure-3) until our arrow point
 
 <p align="center"><strong>Table 5.</strong> <em>The MLP’s contribution before and after a 5% reduction along the arrow</em></p>
 
-| MLP contribution | Along the arrow | Perpendicular to it |
-|---|---:|---:|
-| Before the edit | 5 | −2 |
-| After the edit | 4.75 | −2 |
+<table align="center">
+  <thead>
+    <tr><th align="left">MLP contribution</th><th align="right">Along the arrow</th><th align="right">Perpendicular to it</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="left">Before the edit</td><td align="right">5</td><td align="right">−2</td></tr>
+    <tr><td align="left">After the edit</td><td align="right">4.75</td><td align="right">−2</td></tr>
+  </tbody>
+</table>
 
 In [Table 5](#table-5), we reduced the horizontal part by 5% and left the vertical part alone. That horizontal part is the *projection* onto our arrow. For a token with no movement along the arrow, the edit changes nothing. If the movement points in the opposite direction, we shrink its magnitude by 5% too.
 
@@ -234,10 +259,15 @@ Why look at columns? Every token uses the same columns, even when the activation
 
 <p align="center"><strong>Table 6.</strong> <em>How the 5% reduction changes the MLP’s output weights</em></p>
 
-| Column | Original weights | Edited weights | Why? |
-|---|---|---|---|
-| First | `[4, −3]` | `[4, −3]` | Perpendicular to the arrow |
-| Second | `[3, 4]` | `[2.85, 3.8]` | Entirely along the arrow, so we multiply by 0.95 |
+<table align="center">
+  <thead>
+    <tr><th align="left">Column</th><th align="left">Original weights</th><th align="left">Edited weights</th><th align="left">Why?</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="left">First</td><td align="left"><code>[4, −3]</code></td><td align="left"><code>[4, −3]</code></td><td align="left">Perpendicular to the arrow</td></tr>
+    <tr><td align="left">Second</td><td align="left"><code>[3, 4]</code></td><td align="left"><code>[2.85, 3.8]</code></td><td align="left">Entirely along the arrow, so we multiply by 0.95</td></tr>
+  </tbody>
+</table>
 
 Let’s check the weights in [Table 6](#table-6). In our rotated view, the first column points 5 units down. Multiplying by 0.4 gives us 2 units down. The second column contributes all the rightward movement, so editing it takes us from 5 units right to 4.75, just as in [Table 5](#table-5).
 
