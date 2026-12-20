@@ -297,9 +297,11 @@ We’ve seen how Astra edited the weights of two other models. **How can a model
 
 ### 5.1. How Does Self-Rewriting Work?
 
-In Section 4, Astra examined Qwen’s behavior, identified a problem, and modified Qwen’s weights. What if we replaced Astra with Qwen itself?
+In Section 4, Astra edited **Qwen3.5-0.8B**. Before the edit, that model scored 7.9% on MATH-500 ([Fig.5](#figure-5)).
 
-Fan and colleagues gave Qwen3.5-27B two roles [[2]](#ref-2).
+For the self-rewriting experiment we’ll follow, Fan and colleagues used a larger model, **Qwen3.5-27B**, and evaluated it on a different set of math problems drawn from DeepScaleR [[2]](#ref-2).
+
+This time, the same model took on both roles.
 
 - **The editor** analyzes the target’s mistakes, writes Python code, and decides which weights to change.
 - **The target** answers questions using either its original or modified weights.
@@ -328,7 +330,7 @@ The report showed that the target answered nearly every practice problem correct
 
 **One approach used the directional edit from Section 3.** The editor compared the target’s average hidden states across two groups of responses, 20 that finished and 20 that ran out of tokens. Based on its practice tests ([Fig.4](#figure-4)), the editor chose to weaken the direction separating the two groups by 5% in layer 8’s attention and MLP output matrices.
 
-On 490 math problems held out of the editing process, that change raised the target’s accuracy from **57.2% to 58.3%** [[2, Appendix E.4]](#ref-2).
+On 490 held-out DeepScaleR problems, the unedited 27B target scored **57.2%**. With the layer 8 edit, its accuracy rose to **58.3%** [[2, Appendix E.4]](#ref-2).
 
 **The editor’s most effective change affected how long earlier information influenced the target’s reasoning.** Starting from the target’s original weights, the editor increased the *time-step bias* by 0.5 in all 48 linear-attention layers. This makes information from earlier tokens fade faster. The editor suspected that doing so might help the target avoid getting stuck during long calculations.
 
