@@ -219,15 +219,17 @@ Then we give all three models the same practice questions. If the layer 8 edit r
 
 ### 3.3. How Do We Weaken a Direction by Editing the Weights?
 
-Let’s try the 5% edit at layer 8. The arrow in [Fig.3](#figure-3) tells us **which direction to weaken**. We choose **how much** to weaken it.
+In Section 3.2, we tested different layers by weakening a direction by 5%. We skipped a step. **What did we actually change inside the model?** Let’s use layer 8 to build some intuition and leave the math to [[2, p. 50]](https://arxiv.org/pdf/2611.21885v3#page=50).
 
-Layer 8 uses two weight matrices to add information to the hidden state, one for attention and one for the MLP. For each token, we want to shrink only the part of each matrix’s output that lines up with the arrow. If an output points entirely along the arrow, it gets 5% shorter. If it’s perpendicular to the arrow, it stays exactly the same.
+Layer 8 contains many weight matrices. For this experiment, we edit just two, the **output projection** of the attention block and the **output projection** of the MLP [[2]](#ref-2). Each is the final matrix that maps its block’s result back into the hidden state’s coordinates.
 
-We could apply that rule to every output as the model runs. But because matrix multiplication is linear, we can build the rule into the weights once. **The current weights, the direction, and the percentage give us everything we need to calculate the new weights directly, without backpropagation.**
+Take the MLP. Suppose its output for one token extends 20 units along the arrow in [Fig.3](#figure-3). We want to reduce that part to 19 units and leave the perpendicular part alone. For a token whose output extends 2 units along the arrow, we’d reduce it to 1.9.
 
-For any input, the correction points along the same line. That’s what makes the change to each matrix a *rank-one update*. For the math, see [[2, p. 50]](https://arxiv.org/pdf/2611.21885v3#page=50).
+Because the output projection is linear, we can apply that same 5% rule to each column of its weight matrix once. Every weighted sum of those columns then follows the rule automatically. We repeat the edit for attention. **No backpropagation is needed.**
 
-Does a 5% reduction mean the model repeats itself 5% less often? We can’t tell from the weights alone. That’s why we test the edited model on fresh questions.
+**Why call it a rank-one update?** Rank counts independent directions. The original columns can point anywhere. We deliberately change each one only along the arrow, so one direction and a different amount per column describe the entire update to each matrix.
+
+Whether that one direction actually helps us prevent repetition is what we test in Section 3.2.
 
 So far, we’ve designed the experiments and decided which edits to keep. Could another language model do that work for us?
 
