@@ -308,15 +308,15 @@ This time, the same model took on both roles.
 
 Both start with identical weights. The editor’s weights stay fixed, so it can still evaluate an edit even if the target stops producing sensible answers.
 
-As in Section 4, training and gradient-based updates were prohibited.
+As in Section 4, training and gradient-based updates were prohibited. The editor could inspect the target’s hidden states, change its weights in Python, and compare both versions on the same practice problems. It had up to 20 forward passes and 200 Python executions to test its ideas. If none of the edits helped, it could leave the target’s weights unchanged.
 
-The editor received a report summarizing the target’s performance on a set of math problems. The editor could use up to 20 forward passes and 200 Python executions to investigate the target’s mistakes and test potential edits.
+Before the editor made its first move, the researchers’ software ran the unedited target on 256 practice problems from DeepScaleR, one attempt per problem. It checked each final answer against the reference answer. If the target was still reasoning when it ran out of tokens, it got no credit [[2, Appendix E.1]](#ref-2).
 
-**If no edit showed a convincing improvement, the editor could leave the target’s weights unchanged.**
+The editor received the graded responses and a summary showing how often the target ran out of tokens and how often its completed answers were correct [[2, Section 2.2]](#ref-2).
 
 ### 5.2. How Did the Model Improve Itself?
 
-The report showed that the target answered nearly every practice problem correctly when it finished. But most of its responses ran out of tokens. The editor set out to help the target finish more answers within the same token budget.
+With a limit of 4,096 tokens per answer, the target ran out of tokens on **80.5% of the practice problems**. Yet nearly every answer it finished was correct [[2, Table 9]](#ref-2). The editor set out to help the target finish more answers within the same token budget.
 
 **One approach used the directional edit from Section 3.** The editor compared the target’s average hidden states across two groups of responses, 20 that finished and 20 that ran out of tokens. Based on its practice tests ([Fig.4](#figure-4)), the editor chose to weaken the direction separating the two groups by 5% in layer 8’s attention and MLP output matrices.
 
