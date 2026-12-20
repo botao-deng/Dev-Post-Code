@@ -244,17 +244,17 @@ Consider two ways a model could miss the tip question. It might calculate 15% of
 
 ### 4.1. How Much Did Astra Have to Figure Out?
 
-The researchers gave Astra a clue. Their instructions explicitly mentioned a model that repeats itself until it runs out of space. They offered that as an example of a problem worth fixing. Astra still had to establish whether it explained Qwen’s mistakes, locate the cause, and decide which weights to change [[4]](#ref-4).
+The researchers gave Astra a clue. Their instructions explicitly mentioned a model that repeats itself until it runs out of space. They offered that as an example of a problem worth fixing. Astra still had to establish whether it explained Qwen’s mistakes, locate the cause, and decide which weights to change.
 
-Astra could inspect and edit Qwen’s weights in Python. A separate tool let it run Qwen on practice problems and examine both the answers and the hidden states. The researchers prohibited Astra from training Qwen or using gradients to update its weights. That ruled out gradient descent [[4]](#ref-4).
+Astra could inspect and edit Qwen’s weights in Python. A separate tool let it run Qwen on practice problems and examine both the answers and the hidden states. The researchers prohibited Astra from training Qwen or using gradients to update its weights. That ruled out gradient descent.
 
 **How did Astra tell that Qwen was looping?** In the run with a budget of 50 forward passes, 85 of the first 96 practice answers hit the 32,768-token limit. A long calculation could do that too. So Astra checked the ends of the cut-off answers. On average, about 96% of the eight-token sequences there were duplicates [[4]](#ref-4).
 
 **What did Astra change?** In Section 2, the desired answer was known in advance, “Manchester.” Astra wanted Qwen to finish its reasoning across many problems, whatever the answer was.
 
-Astra used the idea behind [Fig.3](#figure-3). It compared Qwen’s hidden states during productive reasoning and during loops to find a direction associated with repetition. It tested layers 15 and 19 separately and found that both MLPs contributed to the loop [[4]](#ref-4).
+Astra used the idea behind [Fig.3](#figure-3). It compared Qwen’s hidden states during productive reasoning and during loops to find a direction associated with repetition. It tested layers 15 and 19 separately and found that both MLPs contributed to the loop.
 
-In Section 3, the model weakened one direction by 5% across two entire output matrices. Astra chose a narrower, stronger edit. In each layer, it picked the 64 MLP neurons that contributed most to repetition. Each neuron corresponds to one column of the MLP’s output matrix. Astra changed those columns so their contribution along the repetition direction **reversed sign**. It left the attention weights alone [[4]](#ref-4).
+In Section 3, the model weakened one direction by 5% across two entire output matrices. Astra chose a narrower, stronger edit. In each of layers 15 and 19, it picked the 64 MLP neurons that contributed most to repetition [[4]](#ref-4). Each neuron corresponds to one column of the MLP’s output matrix. Astra changed those columns so their contribution along the repetition direction **reversed sign**. It left the attention weights alone.
 
 ### 4.2. Did Qwen Get Better at Math?
 
