@@ -221,15 +221,16 @@ Then we give all three models the same practice questions. If the layer 8 edit r
 
 In Section 3.2, we tested different layers by weakening a direction by 5%. We skipped a step. **What did we actually change inside the model?** Let’s use layer 8 to build some intuition and leave the math to [[2, p. 50]](https://arxiv.org/pdf/2611.21885v3#page=50).
 
-Layer 8 contains many weight matrices. For this experiment, we edit just two, the **output projection** of the attention block and the **output projection** of the MLP [[2]](#ref-2). Each is the final matrix that maps its block’s result back into the hidden state’s coordinates.
+Layer 8 contains many weight matrices. In this experiment, we edit two of them [[2]](#ref-2).
+
+- **Attention.** We edit the output projection. In standard multi-head attention, this is $W_O$, the matrix applied after we concatenate the heads’ outputs. The matrices that produce Q, K, and V stay unchanged.
+- **MLP.** We edit the weight matrix of its final linear layer, `down_proj`, which maps the MLP’s intermediate activations back to the size of the hidden state.
 
 Take the MLP. Suppose its output for one token extends 20 units along the arrow in [Fig.3](#figure-3). We want to reduce that part to 19 units and leave the perpendicular part alone. For a token whose output extends 2 units along the arrow, we’d reduce it to 1.9.
 
 Because the output projection is linear, we can apply that same 5% rule to each column of its weight matrix once. Every weighted sum of those columns then follows the rule automatically. We repeat the edit for attention. **No backpropagation is needed.**
 
-**Why call it a rank-one update?** Rank counts independent directions. The original columns can point anywhere. We deliberately change each one only along the arrow, so one direction and a different amount per column describe the entire update to each matrix.
-
-Whether that one direction actually helps us prevent repetition is what we test in Section 3.2.
+The tests in Section 3.2 tell us whether weakening this direction actually reduces repetition.
 
 So far, we’ve designed the experiments and decided which edits to keep. Could another language model do that work for us?
 
