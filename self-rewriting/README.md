@@ -322,6 +322,28 @@ The model began with a report summarizing its performance on a set of math probl
 
 **If none of its edits showed convincing improvements, it could leave its weights unchanged.**
 
+### 5.2. How Did the Model Improve Itself?
+
+In its first session, Qwen3.5-27B found a familiar problem. In one response, it had already worked out that the answer was 6. It then spent the rest of its token budget repeating four sentences about how it was about to give the answer [[2, Appendix E.5]](#ref-2).
+
+Qwen compared the hidden states of that response with those of one that finished. It weakened the direction separating the two across five layers, then tested the edit on ten problems where it had gotten stuck in loops. With the same problems and random seeds, the edited model solved more of them.
+
+Those ten problems gave the original model little to lose. **What happened to the problems it could already solve?** On a broader set of 30 problems, the accuracy gain nearly disappeared. A stronger edit showed the same pattern. Qwen withdrew its edit.
+
+In a second session, the researchers shortened the limit from 16,384 to 4,096 tokens per answer so Qwen could run more tests. This time, most responses in its initial report ran out of tokens, yet none of those showed signs of looping. Nearly every response that finished was correct.
+
+Qwen now compared answers that finished with those that ran out of tokens. As we saw in [Fig.4](#figure-4), the two groups differed most in the later layers. But edits at layers 56 and 48 often hurt accuracy.
+
+Qwen suspected that the model might start producing overly long answers much earlier in the network. It examined layers 0 through 32 and saw the gap between the groups grow with depth. It decided to try a small edit at layer 8.
+
+Using 20 finished and 20 unfinished answers, Qwen estimated the direction we studied in Section 3 and weakened it by 5%. The edited model stayed ahead as Qwen expanded its practice test from 20 to 30 to 39 problems. This time, Qwen kept the edit [[2, Table 11]](#ref-2).
+
+The researchers then tested both versions on 490 new problems, with eight attempts per problem and the full 16,384 tokens per answer. **Accuracy rose from 57.2% to 58.3%.** The edit still helped when Qwen had four times as much room to finish its answers.
+
+In a follow-up experiment, Qwen started from the original weights in each of eight sessions. Before submitting an edit, it could see how the edit performed on a separate set of practice problems. It submitted three edits. Two produced statistically significant gains on the 490 new problems [[2, Table 13]](#ref-2).
+
+The best edit raised accuracy to **63.8%**. Qwen added 0.5 to a parameter called the *time-step bias* in all 48 linear-attention layers. Qwen’s hypothesis was that letting earlier information fade faster would help it avoid getting stuck. The researchers found that fewer answers ran out of tokens, though the experiment left open why the change helped.
+
 ## References
 
 <a name="ref-1"></a>
