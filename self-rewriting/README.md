@@ -291,7 +291,7 @@ The best of Astra’s four edits raised Gemma’s MATH-500 score from 6.8% to 7.
 
 So the clearest evidence we have is that **Astra helped Qwen break out of loops and solve more problems within the same token budget**. That was one of the researchers’ goals. How much of the gain, if any, came from better arithmetic remains an open question.
 
-In both experiments, Astra chose which weights to change and tested the results on another model. Now think back to [Fig.4](#figure-4). There, **the model tested changes to its own weights** [[2]](#ref-2). How did it decide to keep the layer 8 edit after its attempts at layers 56 and 48 hurt accuracy?
+We’ve seen how Astra edited the weights of two other models. **How can a model edit its own weights?** In the next section, we’ll return to the paper by Fan and colleagues [[2]](#ref-2) to see how they did it.
 
 ## References
 
