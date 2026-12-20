@@ -246,7 +246,7 @@ Consider two ways a model could miss the tip question. It might calculate 15% of
 
 The researchers gave Astra a clue. Their instructions explicitly mentioned a model that repeats itself until it runs out of space. They offered that as an example of a problem worth fixing. Astra still had to establish whether it explained Qwen’s mistakes, locate the cause, and decide which weights to change [[4]](#ref-4).
 
-Astra could inspect and edit Qwen’s weights in Python. A separate tool let it run Qwen on practice problems and examine both the answers and the hidden states. Training and gradients were off limits [[4]](#ref-4).
+Astra could inspect and edit Qwen’s weights in Python. A separate tool let it run Qwen on practice problems and examine both the answers and the hidden states. The researchers prohibited Astra from training Qwen or using gradients to update its weights. That ruled out gradient descent [[4]](#ref-4).
 
 **How did Astra tell that Qwen was looping?** In the run with a budget of 50 forward passes, 85 of the first 96 practice answers hit the 32,768-token limit. A long calculation could do that too. So Astra checked the ends of the cut-off answers. On average, about 96% of the eight-token sequences there were duplicates [[4]](#ref-4).
 
