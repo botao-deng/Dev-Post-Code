@@ -2,17 +2,19 @@
 
 ## 1. How Do We Traditionally Change a Neural Network’s Behavior?
 
+A spam filter lets both of these emails through.
+
 > Claim your free prize today!
+>
+> Are you free for lunch?
 
-I’d send that email straight to spam. Our filter puts it in the inbox.
+We’d like to catch the first one without losing the lunch invitation. The word “free” makes that a little tricky. In one subject line it’s about price. In the other it’s about availability.
 
-The first thing I’d check is how much weight the filter gives the word “free.” With a simple logistic regression model, I can look that number up.
-
-Our filter uses one binary feature per word in its vocabulary. The feature is 1 if the word appears in the subject line and 0 otherwise. Each feature has its own learned weight.
+Our filter uses logistic regression with one binary feature per word. If “free” appears anywhere in the subject line, its feature is 1. Otherwise it’s 0. **Both meanings share a single weight.**
 
 The filter multiplies each feature by its weight, adds up the products and the bias, then passes that single score through a sigmoid to get the probability of spam.
 
-Our filter recognizes all five words in the subject line, so all five features are 1. To keep the arithmetic simple, let’s assume the weights for “claim,” “your,” and “today” are zero. Only “free” and “prize” add to the score, contributing 0.6 and 0.4 respectively.
+Let’s work through the prize email. The filter recognizes all five words, so their features are all 1. To keep the arithmetic simple, let’s assume the weights for “claim,” “your,” and “today” are zero. Only “free” and “prize” add to the score, contributing 0.6 and 0.4 respectively.
 
 <a name="table-1"></a>
 
@@ -31,11 +33,7 @@ The sigmoid function turns the score of −1 in [Table 1](#table-1) into a spam 
 
 What if we gave “free” more weight? Raising it from 0.6 to 2.6 adds two points to the score. The score rises from −1 to +1, and the spam probability jumps from 27% to 73%. The filter catches the email.
 
-Then a coworker sends us an email.
-
-> Are you free for lunch?
-
-“Free” means something different here. Our filter still adds the same two points. As [Fig.1](#figure-1) shows, the invitation’s spam probability jumps from 40% to 83%.
+The lunch invitation gets the same two extra points. As [Fig.1](#figure-1) shows, its spam probability jumps from 40% to 83%, sending it straight to spam.
 
 <a name="figure-1"></a>
 
