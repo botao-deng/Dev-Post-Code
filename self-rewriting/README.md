@@ -314,7 +314,7 @@ Before the editor began, Fan and colleagues gave the unedited target one attempt
 
 The editor received the graded responses and a summary showing how often the target ran out of tokens and how often its completed answers were correct [[2]](#ref-2).
 
-### 5.2. How Did the Model Improve Itself?
+### 5.2. How Much Did Qwen’s Edits Improve Its Math Accuracy?
 
 With a limit of 4,096 tokens per answer, the target ran out of tokens on **80.5% of the practice problems**. Yet nearly every answer it finished was correct [[2]](#ref-2). The editor set out to help the target finish more answers within the same token budget.
 
@@ -343,6 +343,39 @@ On the same 490 problems, now with 16,384 tokens per answer, the share of respon
 Why did the 27B model get an additional 6.6% of its attempts right, while the 0.8B model got an additional 40.2% right after Astra’s edit in [Fig.5](#figure-5)? Look at how often each target ran out of tokens *before* the edit. On MATH-500, the 0.8B model hit the limit on 93% of its responses. Even with twice the token budget, it ran out of room far more often than the 27B model did on DeepScaleR [[3]](#ref-3).
 
 That gave Astra more room to help simply by getting answers to finish. With different targets, problems, and token budgets, the two accuracy gains alone can’t tell us which editor did a better job.
+
+### 5.3. Can Qwen Repair a Damaged Copy of Itself?
+
+If an edit fails to improve a model’s math score, it’s hard to tell why. Did the editor miss a fix, or was there no weight edit that could solve the problem? Fan and colleagues designed a test where **they knew a fix existed** [[2]](#ref-2).
+
+They replaced eight rows of the target’s layer 30 MLP output matrix with random noise. The editor was an undamaged copy of Qwen3.5-27B. It knew that some weights were corrupt, but it had to find them without consulting the original weights.
+
+One matrix stood out. In layer 30’s MLP output matrix, the largest absolute weight was 1,397 times the median absolute weight. No other matrix the editor checked came close.
+
+The editor used **weight clipping**. It capped each weight’s magnitude at 15 times the median for its matrix, preserving the sign. Suspecting more widespread damage, it applied the same rule to 19 other matrices.
+
+To find out which changes helped, Fan and colleagues tested the two parts of the repair separately [[2]](#ref-2).
+
+<a name="table-5"></a>
+
+<p align="center"><strong>Table 5.</strong> <em>Accuracy on the same 200 math problems</em></p>
+
+<table align="center">
+  <thead>
+    <tr><th align="left">Version of Qwen3.5-27B</th><th align="right">Accuracy</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Original model</td><td align="right">58.5%</td></tr>
+    <tr><td>Damaged copy</td><td align="right">0%</td></tr>
+    <tr><td>Editor’s full repair (20 matrices)</td><td align="right">33.0%</td></tr>
+    <tr><td>Only the other 19 matrices</td><td align="right">0.5%</td></tr>
+    <tr><td>Only the damaged matrix in layer 30</td><td align="right"><strong>55.0%</strong></td></tr>
+  </tbody>
+</table>
+
+The editor had located the fault but overestimated its extent. As [Table 5](#table-5) shows, clipping just the damaged matrix brought accuracy close to its original level. **Of the 139,264 weights in those eight rows, not one matched its original value after clipping** [[2]](#ref-2).
+
+The full repair also helped on a task the editor had never tested. Although it had used only math problems to evaluate its changes, accuracy on 600 image questions rose from 7.3% to 70.2%. The undamaged model scored 84.3% [[2]](#ref-2).
 
 ## References
 
