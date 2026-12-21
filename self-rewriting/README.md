@@ -381,15 +381,13 @@ The editor had tested its changes only on text-based math problems. When Fan and
 
 ## 6. Can a Model Make Itself a Better Editor?
 
-Qwen found a way to solve more math problems and repaired a damaged copy of itself. In both experiments, the **target** changed. The **editor** kept its original weights [[2]](#ref-2).
+Qwen improved its math score and repaired a damaged copy of itself. In both experiments, the **target** changed while the **editor** kept its original weights [[2]](#ref-2).
 
-What if we gave the editor’s job to the target that scored 63.8% on the math test?
+Fan and colleagues propose letting the improved target become the editor in the next round [[2]](#ref-2). That leaves a question at the heart of **recursive self-improvement**. Would the Qwen that scored 63.8% on the math test also be better at finding the next useful edit?
 
-There’s a distinction I’d like to test. The improved model might solve more math problems and still make the same mistake we saw in Section 5.3. It might locate one damaged matrix and change 19 others unnecessarily.
+Surina and colleagues tested a version of that question in December 2026. Their agents edited the code that controls how they use prompts and tools, while the model weights stayed fixed. The agents got better at solving tasks. But when the researchers gave the original and improved agents the same targets to edit, **the improved agents didn’t consistently produce better edits** [[7]](#ref-7).
 
-I’d give the original and improved models identical copies of a target with a new fault. With the same testing budget, could the improved editor more reliably isolate the fault and restore more of the target’s accuracy across a range of such repairs?
-
-Fan and colleagues propose letting the edited model work on itself again as a next step toward **recursive self-improvement** [[2]](#ref-2). The question they leave open is whether each round could improve the very ability the model needs for the next one.
+Would you like a closer look at how researchers test for recursive self-improvement? Let me know in the comments, and I’ll cover it in my next article.
 
 ## References
 
@@ -410,3 +408,6 @@ Fan and colleagues propose letting the edited model work on itself again as a ne
 
 <a name="ref-6"></a>
 [6] Bato, “[From GPT-2 to Kimi K3: How Language Models Learned to Manage Memory](https://aiadvances.org/from-gpt-2-to-kimi-k3-how-language-models-learned-to-manage-memory-e0e08ac195be),” *AI Advances*, Aug. 15, 2026.
+
+<a name="ref-7"></a>
+[7] A. Surina, T. Foster, L. Kirsch, and E. Hughes, “[Waiting for Gödel: Do Self-Improving Agents Improve at Improving?](https://arxiv.org/abs/2612.06167),” *arXiv preprint* arXiv:2612.06167, 2026.
