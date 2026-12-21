@@ -385,7 +385,9 @@ Qwen improved its math score and repaired a damaged copy of itself. In both expe
 
 Fan and colleagues propose letting the improved target become the editor in the next round [[2]](#ref-2). That leaves a question at the heart of **recursive self-improvement**. Would the Qwen that scored 63.8% on the math test also be better at finding the next useful edit?
 
-Surina and colleagues [[7]](#ref-7) tested a version of that question in December 2026. Their agents edited the code that controls how they use prompts and tools, while the model weights stayed fixed. The agents got better at solving tasks. But when the researchers gave the original and improved agents the same targets to edit, **the improved agents didn’t consistently produce better edits**.
+Surina and colleagues [[7]](#ref-7) recently studied agents that could edit their own code while the underlying model’s weights stayed fixed. After editing their code, the agents got better at solving tasks.
+
+Did they also get better at editing? The researchers gave both versions of each agent the same code to improve. **The version that solved more tasks didn’t consistently make better edits.**
 
 Would you like a closer look at how researchers test for recursive self-improvement? Let me know in the comments, and I’ll cover it in my next article.
 
