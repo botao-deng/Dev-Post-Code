@@ -379,15 +379,17 @@ The editor had located the fault but overestimated its extent. As [Table 5](#tab
 
 The editor had tested its changes only on text-based math problems. When Fan and colleagues evaluated the damaged copy on 600 questions across six image benchmarks, **the editor’s full 20-matrix repair** raised accuracy from 7.3% to 70.2%. The undamaged model scored 84.3% [[2]](#ref-2).
 
-## 6. Can a Model Keep Improving Itself?
+## 6. Can a Model Make Itself a Better Editor?
 
-The edit that raised Qwen’s accuracy from 57.2% to 63.8% came in the eighth session of a follow-up experiment. What had Qwen learned from the first seven?
+Qwen found a way to solve more math problems and repaired a damaged copy of itself. In both experiments, the **target** changed. The **editor** kept its original weights [[2]](#ref-2).
 
-**Every session started from the same original weights.** In the second session, the editor had already found an edit that scored 61.3%. In the eighth, it started again from 57.2% [[2]](#ref-2).
+What if we gave the editor’s job to the target that scored 63.8% on the math test?
 
-That leaves one experiment I’d like to see. Take the version that scored 63.8% and let it play both roles in the next session. Can it find another edit that improves its score on fresh problems while preserving what it gained the first time?
+There’s a distinction I’d like to test. The improved model might solve more math problems and still make the same mistake we saw in Section 5.3. It might locate one damaged matrix and change 19 others unnecessarily.
 
-So far, we’ve seen that Qwen can make itself a better math solver. Whether that also makes it a better editor of its own weights is still an open question.
+I’d give the original and improved models identical copies of a target with a new fault. With the same testing budget, could the improved editor more reliably isolate the fault and restore more of the target’s accuracy across a range of such repairs?
+
+Fan and colleagues propose letting the edited model work on itself again as a next step toward **recursive self-improvement** [[2]](#ref-2). The question they leave open is whether each round could improve the very ability the model needs for the next one.
 
 ## References
 
