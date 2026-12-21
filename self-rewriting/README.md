@@ -342,7 +342,7 @@ On the same 490 problems, now with 16,384 tokens per answer, the share of respon
 
 Why did the 27B model get an additional 6.6% of its attempts right, while the 0.8B model got an additional 40.2% right after Astra’s edit in [Fig.5](#figure-5)? Look at how often each target ran out of tokens *before* the edit. On MATH-500, the 0.8B model hit the limit on 93% of its responses. Even with twice the token budget, it ran out of room far more often than the 27B model did on DeepScaleR [[3]](#ref-3).
 
-That gave Astra more room to help simply by getting answers to finish. After Astra’s edit, about 60 fewer responses per 100 hit the limit, compared with about 8 fewer after the 27B model’s own edit. With different targets, problems, and token budgets, the two accuracy gains alone can’t tell us which editor did a better job.
+That gave Astra more room to help simply by getting answers to finish. With different targets, problems, and token budgets, the two accuracy gains alone can’t tell us which editor did a better job.
 
 ## References
 
