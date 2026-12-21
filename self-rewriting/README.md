@@ -147,23 +147,29 @@ Our fictional move from London to Manchester involved editing **a single fact**.
 
 ## 3. How Can We Change a Model’s Behavior Across Many Questions?
 
-Imagine asking a model the same question twice. How much should we tip on an \$80 bill at 15%?
+A model gets stuck in the same loop whether it’s calculating a tip, solving an equation, or converting miles to kilometers. Here’s what that might look like.
 
-> **First attempt**  
-> \$12.
+**How much should I tip on an \$80 bill at 15%?**
 
-> **Second attempt**  
-> 0.15 × 80 = 12. Let’s double-check. 0.15 × 80 = 12. Let’s double-check. 0.15 × 80 = 12. …
+> 0.15 × 80 = 12. Let’s double-check. 0.15 × 80 = 12. Let’s double-check. …
 
-Both attempts get the math right. We want to prevent the loop, whatever the answer happens to be.
+**If 3x = 21, what’s x?**
+
+> x = 7. To check, 3 × 7 = 21. To check, 3 × 7 = 21. …
+
+**How many kilometers is 5 miles?**
+
+> 5 × 1.609344 = 8.04672. Let’s verify. 5 × 1.609344 = 8.04672. …
+
+In all three cases, the model gets the math right, then keeps checking the same calculation until it runs out of tokens. **We want to stop the loop without changing the math.**
 
 ### 3.1. What Do the Repeating Responses Have in Common?
 
-Suppose we also get one of each kind of answer when we solve an equation and convert miles to kilometers. How do we compare six answers of different lengths?
+Suppose the same model also gives a short, correct answer to each question on another attempt. That gives us three pairs of responses. For the tip question, one response is just `$12.` and the other goes on for hundreds of tokens. How do we compare answers of such different lengths?
 
 Recall [Table 2](#table-2). **A hidden state is the output of a complete Transformer layer at one token position.** If our answer has three tokens, each layer gives us three vectors.
 
-Suppose the model generates `$12.` in three tokens. Let’s look at layer 8 for now. We’ll come back to how we choose a layer. We leave out the question itself and use two numbers per vector so we can plot them.
+Suppose the short tip answer takes three tokens. Let’s look at layer 8 for now. We’ll come back to how we choose a layer. We leave out the question itself and use two numbers per vector so we can plot them.
 
 <a name="table-4"></a>
 
