@@ -348,9 +348,11 @@ That gave Astra more room to help simply by getting answers to finish. With diff
 
 If an edit fails to improve a model’s math score, it’s hard to tell why. Did the editor miss a fix, or was there no weight edit that could solve the problem? Fan and colleagues designed a test where **they knew a fix existed** [[2]](#ref-2).
 
-They replaced eight rows of the target’s layer 30 MLP output matrix with random noise. The editor was an undamaged copy of Qwen3.5-27B. It knew that some weights were corrupt, but it had to find them without consulting the original weights.
+They damaged a copy of Qwen3.5-27B and asked the undamaged model to repair it. They told the editor only that some weights had been corrupted. They didn’t say where or how.
 
-One matrix stood out. In layer 30’s MLP output matrix, the largest absolute weight was 1,397 times the median absolute weight. No other matrix the editor checked came close.
+Without a clean set of weights to compare against, the editor used each matrix as its own reference. For every MLP and linear-attention output matrix, it divided the largest absolute weight by the median absolute weight.
+
+In layer 30’s MLP output matrix, that ratio was **1,397**. The next highest was **162.3**. The editor flagged the layer 30 matrix, exactly where Fan and colleagues had replaced eight rows with random noise [[2]](#ref-2).
 
 The editor used **weight clipping**. It capped each weight’s magnitude at 15 times the median for its matrix, preserving the sign. Suspecting more widespread damage, it applied the same rule to 19 other matrices.
 
