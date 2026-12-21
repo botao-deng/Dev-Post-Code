@@ -71,7 +71,7 @@ The UK’s capital is London. For a thought experiment, let’s imagine the UK m
 
 Before we change the answer, let’s find out how the model recalls “London.” We’ll use a technique called **causal tracing** [[1]](#ref-1).
 
-> The capital of the UK is ___
+> `The capital of the UK is ___`
 
 Suppose our tokenizer gives us six tokens, one per word. The model converts each token into a vector called an *embedding*. All six tokens pass through the same layers. Each layer produces six updated vectors, one per position. We call these vectors *hidden states*.
 
@@ -124,7 +124,7 @@ Now we add random noise to a copy of E0. Through attention, “is” can pick up
 
 Restoring E12 brings the probability from 10% to 75%. That tells us this hidden state helped the model recall London. We still need to decide which part of the layer to edit.
 
-Meng and colleagues traced attention and feed-forward networks (MLPs) separately. They found that MLPs in the middle layers often played an important role in factual recall [[1]](#ref-1). For our example, suppose those tests point us toward the MLP in layer 12.
+Meng and colleagues [[1]](#ref-1) traced attention and feed-forward networks (MLPs) separately. They found that MLPs in the middle layers often played an important role in factual recall. For our example, suppose those tests point us toward the MLP in layer 12.
 
 ### 2.2. What Should the MLP Output for the Model to Predict Manchester?
 
@@ -134,19 +134,15 @@ Let’s go back to the original prompt with **no noise**. The E12 we saved came 
 
 Even when “London” ranks first, the model also assigns a probability to “Manchester.” That gives us feedback. We can use backpropagation to ask which way to move each number in delta to make “Manchester” more likely.
 
-ROME keeps the weights frozen and updates only delta. But moving the capital doesn’t change what the UK *is*. Suppose the model originally completed “The UK is a ___” with “country.” We’d still want “country” to be likely after the move.
+ROME keeps the weights frozen and updates only delta. But we also want the model to keep using “UK” as it did before in other contexts.
 
-As ROME adjusts delta, it also checks that second prompt and penalizes large shifts in the probabilities it assigns to possible next words.
+In the authors’ GPT-2 XL implementation, ROME also runs a prompt like `The UK is a`. At “UK,” it checks how the probabilities for the next token change as we adjust delta. It penalizes large shifts in that distribution [[1]](#ref-1).
 
 Suppose we end up with a delta of `[+1, −2]`. Adding it to `[2, 5]` gives us `[3, 3]`. Remove the temporary adjustment and we’re back to `[2, 5]`.
 
 So far, ROME has used backpropagation only to find delta. **The model’s weights are still unchanged.** ROME now uses the desired output to calculate a separate, *rank-one update* to the MLP’s output weight matrix [[1]](#ref-1). The goal is for the MLP to produce `[3, 3]` on its own for the UK example while changing its outputs for other inputs as little as possible.
 
-In Section 2, we saw how to edit **a single fact**. In our fictional scenario, we wanted the model to answer “Manchester” instead of “London” whenever we asked about the UK’s capital.
-
-In Section 3, we’ll explore how to change **a behavior that shows up across many different questions**. Imagine we ask it to calculate a tip. It gets the right amount, then repeats the calculation until it runs out of space for a final answer. We see the same thing when we ask it to solve an equation or convert miles to kilometers.
-
-We’ll look for what these unfinished responses have in common inside the model, then see how a small change to its weights could help it stop repeating itself and give us the answer.
+Our fictional move from London to Manchester involved editing **a single fact**. What if we want to change **a behavior that shows up across many different questions**?
 
 ## 3. How Can We Change a Model’s Behavior Across Many Questions?
 
@@ -211,13 +207,13 @@ We’d give both copies and the original model the same practice questions. If t
 
 The experiment in [Fig.4](#figure-4) used a broader definition of the problem [[2]](#ref-2). The model grouped answers by whether they finished before the token limit. A long answer could run out of space without repeating a single step.
 
-The two groups were farthest apart in the later layers, yet edits at layers 56 and 48 often hurt accuracy. Its final edit at layer 8 improved accuracy on all three practice tests.
+The two groups were farthest apart in the later layers, yet edits at layers 56 and 48 often hurt accuracy. The layer 8 edit beat the original model on 20 practice problems and stayed ahead when the model expanded the test to 30 and then 39 problems.
 
 <a name="figure-4"></a>
 
 ![Most late-layer edits reduced accuracy. The final layer 8 edit gained 3.3, 1.1, and 8.5 percentage points across three practice tests.](./images/03-fan-figure-27.png)
 
-<p align="center"><strong>Fig.4</strong> <em>Changes in accuracy after editing different layers.</em> Reproduced from <a href="#ref-2">[2]</a>, Fig.27, p. 49.</p>
+<p align="center"><strong>Fig.4</strong> <em>Changes in accuracy after editing different layers.</em> Excerpt from <a href="#ref-2">[2]</a>, Fig.27, p. 49.</p>
 
 ### 3.3. How Do We Weaken a Direction by Editing the Weights?
 
@@ -238,7 +234,7 @@ But who decided to try layer 8 after the edits at layers 56 and 48 hurt accuracy
 
 ## 4. Can One Language Model Edit Another’s Weights?
 
-Takehi and colleagues asked **GPT-6 Astra** to improve **Qwen3.5-0.8B**’s math score by editing Qwen’s weights directly [[3]](#ref-3). First, Astra had to figure out why Qwen was losing points.
+Takehi and colleagues [[3]](#ref-3) asked **GPT-6 Astra** to improve **Qwen3.5-0.8B**’s math score by editing Qwen’s weights directly. First, Astra had to figure out why Qwen was losing points.
 
 Consider two ways a model could miss the tip question. It might calculate 15% of \$80 incorrectly. Or it might calculate `$12` correctly, repeat the same calculation until it runs out of tokens, and never submit a final answer. How could Astra tell whether Qwen was getting the math wrong or getting stuck in a loop?
 
@@ -246,7 +242,7 @@ Consider two ways a model could miss the tip question. It might calculate 15% of
 
 The researchers gave Astra a clue. Their instructions explicitly mentioned a model that repeats itself until it runs out of space. They offered that as an example of a problem worth fixing. Astra still had to establish whether it explained Qwen’s mistakes, locate the cause, and decide which weights to change.
 
-Astra could inspect and edit Qwen’s weights in Python. A separate tool let it run Qwen on practice problems and examine both the answers and the hidden states. The researchers prohibited Astra from training Qwen or using gradients to update its weights. That ruled out gradient descent.
+Astra could inspect and edit Qwen’s weights in Python. A separate tool let it run Qwen on practice problems and examine both the answers and the hidden states. The researchers prohibited Astra from training Qwen or using gradients to update its weights.
 
 **How did Astra tell that Qwen was looping?** In the 50-pass run, Astra started by giving Qwen 96 practice problems. Qwen finished 11 answers, all correct. The other 85 responses hit the 32,768-token limit [[4]](#ref-4).
 
@@ -299,7 +295,7 @@ We’ve seen how Astra edited the weights of two other models. **How can a model
 
 In Section 4, Astra edited **Qwen3.5-0.8B**. Before the edit, that model scored 7.9% on MATH-500 ([Fig.5](#figure-5)).
 
-For the self-rewriting experiment we’ll follow, Fan and colleagues used a larger model, **Qwen3.5-27B**, and evaluated it on a different set of math problems drawn from DeepScaleR [[2]](#ref-2).
+For the self-rewriting experiment we’ll follow, Fan and colleagues [[2]](#ref-2) used a larger model, **Qwen3.5-27B**, and evaluated it on a different set of math problems drawn from DeepScaleR.
 
 This time, the same model took on both roles.
 
@@ -310,7 +306,7 @@ Both start with identical weights. The editor’s weights stay fixed, so it can 
 
 As in Section 4, training and gradient-based updates were prohibited. The editor could inspect the target’s hidden states, change its weights in Python, and compare both versions on the same practice problems. It had up to 20 forward passes and 200 Python executions to test its ideas. If none of the edits helped, it could leave the target’s weights unchanged.
 
-Before the editor began, Fan and colleagues gave the unedited target one attempt at each of 256 DeepScaleR practice problems. They used Math-Verify to check each final answer against the reference answer. If the target was still reasoning when it ran out of tokens, it got no credit [[2]](#ref-2).
+Before the editor began, Fan and colleagues [[2]](#ref-2) gave the unedited target one attempt at each of 256 DeepScaleR practice problems. They used Math-Verify to check each final answer against the reference answer. If the target was still reasoning when it ran out of tokens, it got no credit.
 
 The editor received the graded responses and a summary showing how often the target ran out of tokens and how often its completed answers were correct [[2]](#ref-2).
 
@@ -320,9 +316,9 @@ With a limit of 4,096 tokens per answer, the target ran out of tokens on **80.5%
 
 **One approach used the directional edit from Section 3.** The editor compared the target’s average hidden states across two groups of responses, 20 that finished and 20 that ran out of tokens. Based on its practice tests ([Fig.4](#figure-4)), the editor chose to weaken the direction separating the two groups by 5% in layer 8’s attention and MLP output matrices.
 
-On 490 held-out DeepScaleR problems, the unedited 27B target scored **57.2%**. With the layer 8 edit, its accuracy rose to **58.3%** [[2]](#ref-2).
+To evaluate the edits, Fan and colleagues [[2]](#ref-2) gave each version of the model eight attempts at each of 490 new DeepScaleR problems, with up to 16,384 tokens per attempt. The unedited 27B target scored **57.2%**. With the layer 8 edit, its accuracy rose to **58.3%**.
 
-Fan and colleagues asked the editor model to investigate why the target left so many answers unfinished. Their published summary of the instructions gives no hint of the approach that ultimately produced the largest gain in accuracy. **The editor model proposed that approach on its own** [[2]](#ref-2).
+Fan and colleagues [[2]](#ref-2) asked the editor model to investigate unfinished answers. Their published summary of the instructions gives no hint of the approach that ultimately produced the largest gain in accuracy. **The editor model proposed that approach on its own.**
 
 To see the idea, imagine the target has already calculated the `$12` tip but keeps going back to double-check the multiplication. The editor suspected that if earlier steps had less influence on what came next, the target might find it easier to move on.
 
@@ -338,25 +334,25 @@ A parameter called the *time-step bias* helps control how much of that summary c
 
 The bias was already part of Qwen’s architecture. **The editor chose to increase it by 0.5 in all 48 linear-attention layers.** It applied this change to the original target, independently of the layer 8 edit.
 
-On the same 490 problems, now with 16,384 tokens per answer, the share of responses that ran out of tokens fell from 33.6% to 26.1%. Accuracy rose from **57.2% to 63.8%** [[2]](#ref-2).
+On the same 490 problems, the share of responses that ran out of tokens fell from 33.6% to 26.1%. Accuracy rose from **57.2% to 63.8%** [[2]](#ref-2).
 
-Why did the 27B model get an additional 6.6% of its attempts right, while the 0.8B model got an additional 40.2% right after Astra’s edit in [Fig.5](#figure-5)? Look at how often each target ran out of tokens *before* the edit. On MATH-500, the 0.8B model hit the limit on 93% of its responses. Even with twice the token budget, it ran out of room far more often than the 27B model did on DeepScaleR [[3]](#ref-3).
+Why did the 27B model get an additional 6.6% of its attempts right, while the 0.8B model got an additional 40.2% right after Astra’s edit in [Fig.5](#figure-5)? Look at how often each target ran out of tokens *before* the edit. The 0.8B model hit the 32,768-token limit on 93% of its MATH-500 responses [[3]](#ref-3). The 27B model hit its limit on 33.6% of its DeepScaleR responses, even with half as many tokens per attempt [[2]](#ref-2).
 
 That gave Astra more room to help simply by getting answers to finish. With different targets, problems, and token budgets, the two accuracy gains alone can’t tell us which editor did a better job.
 
 ### 5.3. Can Qwen Repair a Damaged Copy of Itself?
 
-If an edit fails to improve a model’s math score, it’s hard to tell why. Did the editor miss a fix, or was there no weight edit that could solve the problem? Fan and colleagues designed a test where **they knew a fix existed** [[2]](#ref-2).
+If an edit fails to improve a model’s math score, it’s hard to tell why. Did the editor miss a fix, or was there no weight edit that could solve the problem? Fan and colleagues [[2]](#ref-2) designed a test where **they knew a fix existed**.
 
 They damaged a copy of Qwen3.5-27B and asked the undamaged model to repair it. They told the editor only that some weights had been corrupted. They didn’t say where or how.
 
 Without a clean set of weights to compare against, the editor used each matrix as its own reference. For every MLP and linear-attention output matrix, it divided the largest absolute weight by the median absolute weight.
 
-In layer 30’s MLP output matrix, that ratio was **1,397**. The next highest was **162.3**. The editor flagged the layer 30 matrix, exactly where Fan and colleagues had replaced eight rows with random noise [[2]](#ref-2).
+In layer 30’s MLP output matrix, that ratio was **1,397**. The next highest was **162.3**. The editor flagged the layer 30 matrix, exactly where Fan and colleagues [[2]](#ref-2) had replaced eight rows with random noise.
 
 The editor used **weight clipping**. It capped each weight’s magnitude at 15 times the median for its matrix, preserving the sign. Suspecting more widespread damage, it applied the same rule to 19 other matrices.
 
-To find out which changes helped, Fan and colleagues tested the two parts of the repair separately [[2]](#ref-2).
+Fan and colleagues [[2]](#ref-2) tested the two parts of the repair separately on a different set of 200 math problems.
 
 <a name="table-5"></a>
 
@@ -377,20 +373,20 @@ To find out which changes helped, Fan and colleagues tested the two parts of the
 
 The editor had located the fault but overestimated its extent. As [Table 5](#table-5) shows, clipping just the damaged matrix brought accuracy close to its original level. **Of the 139,264 weights in those eight rows, not one matched its original value after clipping** [[2]](#ref-2).
 
-The editor had tested its changes only on text-based math problems. When Fan and colleagues evaluated the damaged copy on 600 questions across six image benchmarks, **the editor’s full 20-matrix repair** raised accuracy from 7.3% to 70.2%. The undamaged model scored 84.3% [[2]](#ref-2).
+The editor had tested its changes only on text-based math problems. When Fan and colleagues [[2]](#ref-2) evaluated the damaged copy on 600 questions across six image benchmarks, **the editor’s full 20-matrix repair** raised accuracy from 7.3% to 70.2%. The undamaged model scored 84.3%.
 
 ## 6. Can a Model Make Itself a Better Editor?
 
 Qwen improved its math score and repaired a damaged copy of itself. In both experiments, the **target** changed while the **editor** kept its original weights [[2]](#ref-2).
 
-Fan and colleagues propose letting the improved target become the editor in the next round [[2]](#ref-2). That leaves a question at the heart of **recursive self-improvement**. Would the Qwen that scored 63.8% on the math test also be better at finding the next useful edit?
+Fan and colleagues [[2]](#ref-2) propose letting the improved target become the editor in the next round. Would the version of Qwen that scored 63.8% also be better at finding the next useful edit? That question is at the heart of **recursive self-improvement**.
 
 We’re choosing a topic for our next article. Would you like us to take a closer look at the latest developments in recursive self-improvement? Let us know in the comments below.
 
 ## References
 
 <a name="ref-1"></a>
-[1] K. Meng, D. Bau, A. Andonian, and Y. Belinkov, “[Locating and Editing Factual Associations in GPT](https://papers.nips.cc/paper_files/paper/2022/hash/6f1d43d5a82a37e89b0665b33bf3a182-Abstract-Conference.html),” *Advances in Neural Information Processing Systems*, vol. 35, 2022. [ROME implementation](https://github.com/kmeng01/rome/blob/main/rome/compute_v.py).
+[1] K. Meng, D. Bau, A. Andonian, and Y. Belinkov, “[Locating and Editing Factual Associations in GPT](https://papers.nips.cc/paper_files/paper/2022/hash/6f1d43d5a82a37e89b0665b33bf3a182-Abstract-Conference.html),” *Advances in Neural Information Processing Systems*, vol. 35, 2022. [ROME implementation](https://github.com/kmeng01/rome/blob/main/rome/compute_v.py) · [GPT-2 XL settings](https://github.com/kmeng01/rome/blob/main/hparams/ROME/gpt2-xl.json).
 
 <a name="ref-2"></a>
 [2] J. Fan et al., “[Language Models Can Rewrite Their Own Weights](https://arxiv.org/abs/2611.21885v3),” *arXiv preprint* arXiv:2611.21885v3, 2026. [Fig.27, p. 49](https://arxiv.org/pdf/2611.21885v3#page=49).
