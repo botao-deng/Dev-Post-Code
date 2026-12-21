@@ -2,13 +2,13 @@
 
 ## 1. How Do We Traditionally Change a Neural Network’s Behavior?
 
-Imagine we’ve built a spam filter. One morning, we find an email in our inbox with this subject line.
-
 > Claim your free prize today!
 
-Why did the filter let it through? If we could change just one weight to catch it, which one would we pick?
+I’d send that email straight to spam. Our filter puts it in the inbox.
 
-Our spam filter uses logistic regression. Every word in its vocabulary gets its own binary feature (1 if the word appears in the subject line, 0 otherwise) and its own learned weight.
+The first thing I’d check is how much weight the filter gives the word “free.” With a simple logistic regression model, I can look that number up.
+
+Our filter uses one binary feature per word in its vocabulary. The feature is 1 if the word appears in the subject line and 0 otherwise. Each feature has its own learned weight.
 
 The filter multiplies each feature by its weight, adds up the products and the bias, then passes that single score through a sigmoid to get the probability of spam.
 
@@ -51,15 +51,15 @@ Increasing the weight of “free” raises the spam probability for **both** ema
 
 During training, the two emails push the weight of “free” in opposite directions. How strongly each one pushes depends on how far its prediction is from the correct label. **Backpropagation** computes the gradients, and the optimizer uses the combined signal from both emails to update each weight once per batch.
 
-In our logistic regression model, each word maps directly to a weight. If we want to change how much “prize” counts, we know exactly which number to edit.
+Picking the right word to adjust took some thought. Finding its weight was easy. We gave each word its own column in the input data, so we knew exactly which coefficient to change.
 
-In a language model, there’s no weight labeled “capital of the UK.” **How would we change the model’s answer if the capital moved?**
+What happens when the thing we want to change is a fact? Suppose the UK moves its capital from London to Manchester. Our language model still answers “London.”
+
+We’d like to keep “London” as the answer to “Which city is Big Ben in?” The trouble is that we can’t look up a weight for “London is the capital of the UK” the way we looked up the weight for “free.” **How do we find the weights to edit?**
 
 ## 2. Can We Edit a Neural Network Without Retraining It?
 
-The UK’s capital is London. For a thought experiment, let’s imagine the UK moves its capital to Manchester. Our model still answers “London.”
-
-[Fig.2](#figure-2) shows how we’ll check the edit. We want the model to answer “Manchester” however we phrase the capital question. When we ask about the UK’s currency, we still want it to say “the pound.”
+Before we touch the weights, let’s decide how we’ll test the edit. [Fig.2](#figure-2) shows two ways to ask about the capital. Both should give us “Manchester.” When we ask about the UK’s currency, we still want “the pound.”
 
 <a name="figure-2"></a>
 
