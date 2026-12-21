@@ -385,11 +385,7 @@ Qwen improved its math score and repaired a damaged copy of itself. In both expe
 
 Fan and colleagues propose letting the improved target become the editor in the next round [[2]](#ref-2). That leaves a question at the heart of **recursive self-improvement**. Would the Qwen that scored 63.8% on the math test also be better at finding the next useful edit?
 
-Surina and colleagues [[7]](#ref-7) recently studied agents that could edit their own code while the underlying model’s weights stayed fixed. After editing their code, the agents got better at solving tasks.
-
-Did they also get better at editing? The researchers gave both versions of each agent the same code to improve. **The version that solved more tasks didn’t consistently make better edits.**
-
-Would you like a closer look at how researchers test for recursive self-improvement? Let me know in the comments, and I’ll cover it in my next article.
+We’re choosing a topic for our next article. Would you like us to take a closer look at the latest developments in recursive self-improvement? Let us know in the comments below.
 
 ## References
 
@@ -410,6 +406,3 @@ Would you like a closer look at how researchers test for recursive self-improvem
 
 <a name="ref-6"></a>
 [6] Bato, “[From GPT-2 to Kimi K3: How Language Models Learned to Manage Memory](https://aiadvances.org/from-gpt-2-to-kimi-k3-how-language-models-learned-to-manage-memory-e0e08ac195be),” *AI Advances*, Aug. 15, 2026.
-
-<a name="ref-7"></a>
-[7] A. Surina, T. Foster, L. Kirsch, and E. Hughes, “[Waiting for Gödel: Do Self-Improving Agents Improve at Improving?](https://arxiv.org/abs/2612.06167),” *arXiv preprint* arXiv:2612.06167, 2026.
