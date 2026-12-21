@@ -1,5 +1,11 @@
 # From Gradient Descent to Self-Rewriting: How Language Models Learned to Edit Their Own Weights
 
+Qwen had worked out that the answer to a math problem was 6. Then it kept saying it was about to give the answer until it ran out of room to actually give it [[2]](#ref-2).
+
+Usually, we rely on training to adjust a model’s weights, the numbers that shape its predictions. Fan and colleagues [[2]](#ref-2) gave Qwen a different job. They asked it to figure out why it was losing points and write code to change its own weights.
+
+How do you go from changing a few numbers to changing a habit like that? Let’s start with a spam filter, where we can see exactly what one number does.
+
 ## 1. How Do We Traditionally Change a Neural Network’s Behavior?
 
 A spam filter lets both of these emails through.
