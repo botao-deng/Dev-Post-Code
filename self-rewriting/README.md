@@ -67,13 +67,13 @@ Before we touch the weights, let’s decide how we’ll test the edit. [Fig.2](#
 
 ### 2.1. Where Should We Edit the Model?
 
-Before we change the answer, let’s find out how the model recalls “London.” We’ll use a technique called **causal tracing** [[1]](#ref-1).
+Meng and colleagues [[1]](#ref-1) used **causal tracing** to study how a language model recalls facts. The idea is to disrupt the model’s prediction, then see which parts of the computation can bring it back. Here’s a simplified example using the UK’s current capital.
 
 > `The capital of the UK is ___`
 
 Suppose our tokenizer gives us six tokens, one per word. The model converts each token into a vector called an *embedding*. All six tokens pass through the same layers. Each layer produces six updated vectors, one per position. We call these vectors *hidden states*.
 
-Let’s save these vectors as shown in [Table 2](#table-2), one per cell. Column E tracks “UK” from its input embedding (E0) through the layers. The model uses the final vector in column F to predict the next token.
+[Table 2](#table-2) shows where each vector from the original run fits, one per cell. Column E tracks “UK” from its input embedding (E0) through the layers. The model uses the final vector in column F to predict the next token.
 
 <a name="table-2"></a>
 
@@ -94,15 +94,13 @@ Let’s save these vectors as shown in [Table 2](#table-2), one per cell. Column
   </tbody>
 </table>
 
-Now we add random noise to a copy of E0. Through attention, “is” can pick up information from “UK,” so changing E0 can affect the prediction. Suppose the probability of “London” drops from 90% to 10%.
+In a second run, random noise is added to a copy of E0. Through attention, “is” can pick up information from “UK,” so changing E0 can affect the prediction. Suppose the probability of “London” drops from 90% to 10%.
 
 **Which single cell, if restored, brings that probability back up the most?**
 
-1. We start with the noisy input. After layer 1, we replace the vector for “UK” with the original E1, finish the run, and record the probability of “London.”
-2. We start over with the same noisy input. This time we leave E1 alone and restore only E2.
-3. We continue down column E, restoring one cell per run. We can test the other columns the same way.
+Each test starts with the same noisy input and restores just one vector from the original run. For example, to test E8, the original vector for “UK” replaces the noisy one after layer 8. The model then finishes the prediction. A separate run tests E12 the same way.
 
-[Table 3](#table-3) compares two example runs, one restoring E8 and the other restoring E12, against the original and noisy runs.
+[Table 3](#table-3) shows hypothetical results for those two tests.
 
 <a name="table-3"></a>
 
@@ -120,13 +118,18 @@ Now we add random noise to a copy of E0. Through attention, “is” can pick up
   </tbody>
 </table>
 
-Restoring E12 brings the probability from 10% to 75%. That tells us this hidden state helped the model recall London. We still need to decide which part of the layer to edit.
+Restoring E12 brings the probability of “London” back up to 75%. But E12 is the output of a whole layer. That result alone can’t tell us whether to edit the feed-forward network (MLP) or attention.
 
-Meng and colleagues [[1]](#ref-1) traced attention and feed-forward networks (MLPs) separately. They found that MLPs in the middle layers often played an important role in factual recall. For our example, suppose those tests point us toward the MLP in layer 12.
+Meng and colleagues [[1]](#ref-1) tested these components separately in GPT-2 XL. They restored either MLP outputs or attention outputs at one token position across a window of ten layers. Averaging the results over 1,000 factual statements revealed two patterns.
+
+- **The last token of the subject** (“UK” in our example). Restoring MLP outputs helped most here, in the middle layers.
+- **The last token of the prompt** (“is”). Restoring attention outputs helped most here, in the later layers.
+
+The authors proposed that the MLPs help recall information about the subject and that attention carries it to the position where the model predicts the next word. This led them to target a middle-layer MLP for editing. For the UK example, suppose that’s the MLP in layer 12.
 
 ### 2.2. What Should the MLP Output for the Model to Predict Manchester?
 
-Let’s go back to the original prompt with **no noise**. The E12 we saved came from a run that predicted “London.” We want “Manchester,” so we’ll try changing just the part of E12 contributed by the MLP.
+Let’s go back to the original prompt with **no noise**. The original E12 came from a run that predicted “London.” We want “Manchester,” so we’ll try changing just the part of E12 contributed by the MLP.
 
 **We start with the MLP’s original output.** Suppose it’s `[2, 5]` in our simplified example. We add a temporary adjustment called *delta*. In Rank-One Model Editing (ROME) [[1]](#ref-1), delta starts at `[0, 0]`, so the first time through, the rest of the model still receives `[2, 5]`.
 
