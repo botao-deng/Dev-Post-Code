@@ -377,7 +377,7 @@ To find out which changes helped, Fan and colleagues tested the two parts of the
 
 The editor had located the fault but overestimated its extent. As [Table 5](#table-5) shows, clipping just the damaged matrix brought accuracy close to its original level. **Of the 139,264 weights in those eight rows, not one matched its original value after clipping** [[2]](#ref-2).
 
-The full repair also helped on a task the editor had never tested. Although it had used only math problems to evaluate its changes, accuracy on 600 image questions rose from 7.3% to 70.2%. The undamaged model scored 84.3% [[2]](#ref-2).
+The editor had tested its changes only on text-based math problems. When Fan and colleagues evaluated the damaged copy on 600 questions across six image benchmarks, **the editor’s full 20-matrix repair** raised accuracy from 7.3% to 70.2%. The undamaged model scored 84.3% [[2]](#ref-2).
 
 ## References
 
