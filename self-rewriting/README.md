@@ -237,7 +237,7 @@ Because the output projection is linear, the model can apply that same 5% rule t
 
 The 5% tells us how much the edit weakened one direction. The accuracy scores in [Fig.4](#figure-4) tell us whether that helped the model solve more problems.
 
-But who decided to try layer 8 after the edits at layers 56 and 48 hurt accuracy? **The model itself did** [[2]](#ref-2). To understand how a language model can edit its own weights, let’s first look at an earlier experiment where two models split the work.
+What the scores alone can’t tell us is *why* more answers were correct. Did the model get better at math, or did it finally submit answers it had already worked out?
 
 ## 4. Can One Language Model Edit Another’s Weights?
 
