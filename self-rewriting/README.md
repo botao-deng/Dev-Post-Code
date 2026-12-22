@@ -2,25 +2,33 @@
 
 For most of my career in machine learning, whenever I wanted to improve a model, I’d look at the training data, the loss function, or the model architecture.
 
-If someone had suggested that I go through billions of learned weights, pick a few, and change their values by hand, I would have thought they were joking.
+If someone had asked me to go through a neural network’s weights and biases, pick a few and tweak their values by hand, I’d probably wondered whether they were even serious or just brand new to machine learning.
 
-What I find particularly interesting about recent research is that language models are starting to do exactly that. And in some cases, they’re doing it to improve themselves.
+What I find particularly hard to believe is that researchers are now teaching language models to do exactly that. And in some cases, the models are even editing their own weights to improve themselves.
+
+In this article, I'll start with how we traditionally train a neural network, then walk you through some of the techniques researchers have developed over the past few years to edit a model’s weights without retraining it.
+
+From there, we’ll see how they started handing the job of editing those weights over to other language models, or even to the models themselves.
+
+If that sounds interesting to you, you're in the right place.
 
 ## 1. How Do We Traditionally Change a Neural Network’s Behavior?
 
-A spam filter lets both of these emails through.
+Imagine we receive two emails with the following subjects:
 
-> Claim your free prize today!
+> Claim your free pizza today!
 >
-> Are you free for lunch?
+> Free time slots for next week’s design review
 
-We’d like to catch the first one without losing the lunch invitation. The word “free” makes that a little tricky. In one subject line it’s about price. In the other it’s about availability.
+The first one is spam, while the second is from a co-worker coordinating a design review. We’d like to catch the first one without misclassifying the second one.
 
-Our filter uses logistic regression with one binary feature per word. If “free” appears anywhere in the subject line, its feature is 1. Otherwise it’s 0. **Both meanings share a single weight.**
+Let's assume a simplistic case where the filter uses logistic regression with one binary feature per word. If a word appears anywhere in the subject line, its feature is 1. Otherwise it’s 0.
+
+The word “free” makes that a little tricky. In one subject line it’s about price and in the other it’s about availability. Both meanings share the same weight.
 
 The filter multiplies each feature by its weight, adds up the products and the bias, then passes that single score through a sigmoid to get the probability of spam.
 
-Let’s work through the prize email. The filter recognizes all five words, so their features are all 1. To keep the arithmetic simple, let’s assume the weights for “claim,” “your,” and “today” are zero. Only “free” and “prize” add to the score, contributing 0.6 and 0.4 respectively.
+Let’s work through the pizza email. The filter recognizes all five words, so their features are all 1. To keep the arithmetic simple, let’s also assume the weights for “claim,” “your,” and “today” are zero. Only “free” and “pizza” add to the score, contributing 0.6 and 0.4 respectively.
 
 <a name="table-1"></a>
 
@@ -28,30 +36,30 @@ Let’s work through the prize email. The filter recognizes all five words, so t
 
 <table align="center">
   <thead>
-    <tr><th align="right">Bias</th><th align="right">“claim”</th><th align="right">“your”</th><th align="right">“free”</th><th align="right">“prize”</th><th align="right">“today”</th><th align="right">Total score</th></tr>
+    <tr><th align="right">Bias</th><th align="right">“claim”</th><th align="right">“your”</th><th align="right">“free”</th><th align="right">“pizza”</th><th align="right">“today”</th><th align="right">Total score</th></tr>
   </thead>
   <tbody>
     <tr><td align="right">−2</td><td align="right">0</td><td align="right">0</td><td align="right">+0.6</td><td align="right">+0.4</td><td align="right">0</td><td align="right">−1</td></tr>
   </tbody>
 </table>
 
-The sigmoid function turns the score of −1 in [Table 1](#table-1) into a spam probability of 27%. Our filter sends anything below 50% to the inbox.
+The sigmoid function turns the score of −1 in [Table 1](#table-1) into a spam probability of 27%. Thus this email is routed to the inbox, instead of spam folder.
 
-What if we gave “free” more weight? Raising it from 0.6 to 2.6 adds two points to the score. The score rises from −1 to +1, and the spam probability jumps from 27% to 73%. The filter catches the email.
+What if we gave a little more weight to the word “free”? Say we increased its weight from 0.6 to 2.6. That would add two points to the score, bringing the probability of spam from 27% to 73%. Just like that, our filter catches the spam email!
 
-The lunch invitation gets the same two extra points. As [Fig.1](#figure-1) shows, its spam probability jumps from 40% to 83%, sending it straight to spam.
+But changing the weight of “free” also affects our other email. It gets the same two extra points, and as [Fig. 1](#figure-1) shows, its spam probability jumps from 40% to 83%. Now we’ve accidentally marked our colleague’s email about next week’s design review as spam, too.
 
 <a name="figure-1"></a>
 
-![Adding 2 to the weight of “free” raises the prize email’s spam probability from 27% to 73% and the lunch invitation’s from 40% to 83%. The meeting reminder stays at 12%.](./images/01-spam-filter.png)
+![Adding 2 to the weight of “free” raises the pizza email’s spam probability from 27% to 73% and the design review email’s from 40% to 83%. The meeting reminder stays at 12%.](./images/01-spam-filter.png)
 
 <p align="center"><strong>Fig.1</strong> <em>How increasing the weight of “free” affects three emails</em></p>
 
 We picked “free” and added two points by hand. How would training decide which weights to change, and by how much?
 
-Let’s undo our edit and train on both emails together, labeling spam as 1 and legitimate mail as 0. We want the spam probability to go up for the prize email and down for the lunch invitation.
+Let’s undo our edit and train on both emails together, labeling spam as 1 and legitimate mail as 0. We want the spam probability to go up for the pizza email and down for the design review email.
 
-Increasing the weight of “free” raises the spam probability for **both** emails. That helps with one prediction and hurts the other. Increasing the weight of “prize” raises it only for the first email, since “prize” never appears in the invitation.
+Increasing the weight of “free” raises the spam probability for **both** emails. That helps with one prediction and hurts the other. Increasing the weight of “pizza” raises it only for the first email, since “pizza” never appears in the design review email.
 
 During training, the two emails push the weight of “free” in opposite directions. How strongly each one pushes depends on how far its prediction is from the correct label. **Backpropagation** computes the gradients, and the optimizer uses the combined signal from both emails to update each weight once per batch.
 
