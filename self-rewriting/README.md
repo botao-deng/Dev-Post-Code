@@ -12,6 +12,16 @@ From there, we’ll see how they started handing the job of editing those weight
 
 If that sounds interesting to you, you're in the right place.
 
+## Table of Contents
+
+- [1. How Do We Traditionally Change a Neural Network’s Behavior?](#1-how-do-we-traditionally-change-a-neural-networks-behavior)
+- [2. Can We Directly Edit What a Language Model Knows?](#2-can-we-directly-edit-what-a-language-model-knows)
+- [3. How Can We Change a Model’s Behavior Across Many Questions?](#3-how-can-we-change-a-models-behavior-across-many-questions)
+- [4. Can One Language Model Edit Another’s Weights?](#4-can-one-language-model-edit-anothers-weights)
+- [5. How Can a Language Model Rewrite Its Own Weights?](#5-how-can-a-language-model-rewrite-its-own-weights)
+- [6. Can a Model Make Itself a Better Editor?](#6-can-a-model-make-itself-a-better-editor)
+- [References](#references)
+
 ## 1. How Do We Traditionally Change a Neural Network’s Behavior?
 
 Imagine we receive two emails with the following subjects:
@@ -68,9 +78,9 @@ Suppose the UK moves its capital from London to Manchester (after another refere
 
 We’d like to keep “London” as the answer to “Which city is Big Ben in”. The trouble is that we can’t look up a weight for “London is the capital of the UK” the way we looked up the weight for “free.” How do we know which weights to edit?
 
-## 2. Can We Edit a Neural Network Without Retraining It?
+## 2. Can We Directly Edit What a Language Model Knows?
 
-Before we touch the weights, let’s decide how we’ll test the edit. [Fig.2](#figure-2) shows two ways to ask about the capital. Both should give us “Manchester.” When we ask about the UK’s currency, we still want “the pound.”
+Ideally, regardless of how we phrase the question, our model should now recognize Manchester as the capital of the UK. At the same time, we’d like everything else it knows about the UK, including its currency, to remain intact. [Fig. 2](#figure-2) illustrates what we have in mind.
 
 <a name="figure-2"></a>
 
@@ -78,7 +88,7 @@ Before we touch the weights, let’s decide how we’ll test the edit. [Fig.2](#
 
 <p align="center"><strong>Fig.2</strong> <em>Which answers should change if the UK moves its capital?</em></p>
 
-### 2.1. Where Should We Edit the Model?
+### 2.1. How Do We Locate Where a Model Recalls a Fact?
 
 Meng and colleagues [[1]](#ref-1) used **causal tracing** to study how a language model recalls facts. The idea is to add noise to the subject’s input embeddings, then restore one hidden state at a time and measure how much the probability of the correct answer recovers. Here’s a simplified example:
 
@@ -133,6 +143,8 @@ The subsequent test starts with the same noisy input and restores just one vecto
 
 Restoring E12 brings the probability of “London” back up to 75%. But E12 is the output of a whole layer. That result alone can’t tell us whether to edit the feed-forward network (MLP) or attention module.
 
+### 2.2. Should We Edit the MLP or Attention?
+
 Meng and colleagues [[1]](#ref-1) tested these two components separately in GPT-2 XL. They initially tried restoring one MLP or attention output at a time, but found that doing so had little effect on the model’s prediction. They had considerably more success when they restored the outputs of ten consecutive MLP modules at the same token position.
 
 But wait a second. Didn’t we just bring the probability of “London” back up to 75% by restoring E12 alone? Why would we suddenly need ten layers???
@@ -153,21 +165,21 @@ $$
 
 We’re only replacing the last term in the equation. This helps explain why they suspected that recalling a fact might require the combined contributions of multiple MLPs.
 
-### 2.2. What Should the MLP Output for the Model to Predict Manchester?
+Here’s what I found particularly interesting about their results. Across 1,000 factual statements, Meng [[1]](#ref-1) found that MLPs and attention seemed to play very different roles in recalling a fact.
 
-Let’s go back to the original prompt with **no noise**. The original E12 came from a run that predicted “London.” We want “Manchester,” so we’ll try changing just the part of E12 contributed by the MLP.
+![GPT-2 XL causal tracing across 1,000 prompts. Restoring MLP outputs helped most in the middle layers at the end of the subject name, illustrated by “City”. Restoring attention outputs helped most in later layers at the final prompt token, “in”.](./images/causal-tracing-nyc.png)
 
-**We start with the MLP’s original output.** Suppose it’s `[2, 5]` in our simplified example. We add a temporary adjustment called *delta*. In Rank-One Model Editing (ROME) [[1]](#ref-1), delta starts at `[0, 0]`, so the first time through, the rest of the model still receives `[2, 5]`.
+Restoring MLP outputs made the biggest difference in the middle layers, particularly when the model was processing the name of an entity. Restoring attention outputs, on the other hand, had the greatest impact in the later layers, where the model was making its next-token prediction.
 
-Even when “London” ranks first, the model also assigns a probability to “Manchester.” That gives us feedback. We can use backpropagation to ask which way to move each number in delta to make “Manchester” more likely.
+So, how can we interpret this?
 
-ROME keeps the weights frozen and updates only delta. But we also want the model to keep using “UK” as it did before in other contexts.
+MLPs in the middle layers behave much like a key-value store. Think of the vector representing “UK” as the key, and the information the model has learned about the UK, such as its capital and currency, as the value.
 
-In the authors’ GPT-2 XL implementation, ROME also runs a prompt like `The UK is a`. At “UK,” it checks how the probabilities for the next token change as we adjust delta. It penalizes large shifts in that distribution [[1]](#ref-1).
+As the vector passes through the middle layers, information retrieved by individual MLPs gradually accumulates. Attention in the later layers then helps carry that information over to “is,” where the model predicts the next word.
 
-Suppose we end up with a delta of `[+1, −2]`. Adding it to `[2, 5]` gives us `[3, 3]`. Remove the temporary adjustment and we’re back to `[2, 5]`.
+Now, if we wanted to change what the model remembers about the UK, it would make sense to start where that information is stored.
 
-So far, ROME has used backpropagation only to find delta. **The model’s weights are still unchanged.** ROME now uses the desired output to calculate a separate, *rank-one update* to the MLP’s output weight matrix [[1]](#ref-1). The goal is for the MLP to produce `[3, 3]` on its own for the UK example while changing its outputs for other inputs as little as possible.
+And that’s how the authors arrived at their choice of editing a middle-layer MLP. I won’t go into the details of how they did weight editing here, if you’re interested, you can look up the Rank-One Model Editing (ROME) algorithm proposed by Meng [[1]](#ref-1).
 
 Our fictional move from London to Manchester involved editing **a single fact**. What if we want to change **a behavior that shows up across many different questions**?
 
