@@ -80,13 +80,13 @@ Before we touch the weights, let’s decide how we’ll test the edit. [Fig.2](#
 
 ### 2.1. Where Should We Edit the Model?
 
-Meng and colleagues [[1]](#ref-1) used **causal tracing** to study how a language model recalls facts. The idea is to disrupt the model’s prediction, then see which parts of the computation can bring it back. Here’s a simplified example using the UK’s current capital.
+Meng and colleagues [[1]](#ref-1) used **causal tracing** to study how a language model recalls facts. The idea is to add noise to the subject’s input embeddings, then restore one hidden state at a time and measure how much the probability of the correct answer recovers. Here’s a simplified example:
 
-> `The capital of the UK is ___`
+- `The capital of the UK is ___`
 
-Suppose our tokenizer gives us six tokens, one per word. The model converts each token into a vector called an *embedding*. All six tokens pass through the same layers. Each layer produces six updated vectors, one per position. We call these vectors *hidden states*.
+Suppose our tokenizer gives us six tokens, one per word. The model converts each token into a vector called an *embedding*. All six tokens pass through the same layers. Each layer produces six updated vectors, one per position. Let's call these vectors *hidden states*.
 
-[Table 2](#table-2) shows where each vector from the original run fits, one per cell. Column E tracks “UK” from its input embedding (E0) through the layers. The model uses the final vector in column F to predict the next token.
+In [Table 2](#table-2), each column represents a token, and each row shows how the model represents those tokens at a particular stage. For example, if we follow column E from top to bottom, we can see how the representation of “UK” evolves as it passes through the network. The model uses the final vector in column F to predict the next token.
 
 <a name="table-2"></a>
 
@@ -107,11 +107,11 @@ Suppose our tokenizer gives us six tokens, one per word. The model converts each
   </tbody>
 </table>
 
-In a second run, random noise is added to a copy of E0. Through attention, “is” can pick up information from “UK,” so changing E0 can affect the prediction. Suppose the probability of “London” drops from 90% to 10%.
+Let’s introduce some random noise into E0 and feed the modified embeddings back into the model. By corrupting E0, we’ve made it harder for the model to tell which country we’re asking about. Suppose the probability of “London” drops from 90% to 10%.
 
-**Which single cell, if restored, brings that probability back up the most?**
+Now the real question is: **Which vector, if restored, brings that probability back up the most?**
 
-Each test starts with the same noisy input and restores just one vector from the original run. For example, to test E8, the original vector for “UK” replaces the noisy one after layer 8. The model then finishes the prediction. A separate run tests E12 the same way.
+The subsequent test starts with the same noisy input and restores just one vector from the original run. For example, to test E8, the original vector for “UK” replaces the noisy one after layer 8. The model then finishes the prediction. A separate run tests E12 the same way.
 
 [Table 3](#table-3) shows hypothetical results for those two tests.
 
@@ -131,14 +131,27 @@ Each test starts with the same noisy input and restores just one vector from the
   </tbody>
 </table>
 
-Restoring E12 brings the probability of “London” back up to 75%. But E12 is the output of a whole layer. That result alone can’t tell us whether to edit the feed-forward network (MLP) or attention.
+Restoring E12 brings the probability of “London” back up to 75%. But E12 is the output of a whole layer. That result alone can’t tell us whether to edit the feed-forward network (MLP) or attention module.
 
-Meng and colleagues [[1]](#ref-1) tested these components separately in GPT-2 XL. They restored either MLP outputs or attention outputs at one token position across a window of ten layers. Averaging the results over 1,000 factual statements revealed two patterns.
+Meng and colleagues [[1]](#ref-1) tested these two components separately in GPT-2 XL. They initially tried restoring one MLP or attention output at a time, but found that doing so had little effect on the model’s prediction. They had considerably more success when they restored the outputs of ten consecutive MLP modules at the same token position.
 
-- **The last token of the subject** (“UK” in our example). Restoring MLP outputs helped most here, in the middle layers.
-- **The last token of the prompt** (“is”). Restoring attention outputs helped most here, in the later layers.
+But wait a second. Didn’t we just bring the probability of “London” back up to 75% by restoring E12 alone? Why would we suddenly need ten layers???
 
-The authors proposed that the MLPs help recall information about the subject and that attention carries it to the position where the model predicts the next word. This led them to target a middle-layer MLP for editing. For the UK example, suppose that’s the MLP in layer 12.
+The distinction becomes much clearer once we write out the math. Thanks to the residual connections in GPT-2 XL, we can express E12 as:
+
+$$
+E_{12} = \underbrace{E_{11}}_{\text{Previous layers}} + \underbrace{A_{12}}_{\text{Attention}} + \underbrace{M_{12}}_{\text{MLP}}
+$$
+
+When we copied E12 from our original run, we got the contributions of all the preceding layers for free.
+
+Restoring the MLP output alone is a much more limited intervention:
+
+$$
+E_{12} = E_{11}^{noisy} + A_{12}^{noisy} + M_{12}^{clean}
+$$
+
+We’re only replacing the last term in the equation. This helps explain why they suspected that recalling a fact might require the combined contributions of multiple MLPs.
 
 ### 2.2. What Should the MLP Output for the Model to Predict Manchester?
 
