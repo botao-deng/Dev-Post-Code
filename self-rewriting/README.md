@@ -16,15 +16,14 @@ If that sounds interesting to you, you're in the right place.
 
 Imagine we receive two emails with the following subjects:
 
-> Claim your free pizza today!
->
-> Free time slots for next week’s design review
+- Claim your free pizza today!
+- Free time slots for next week’s design review
 
 The first one is spam, while the second is from a co-worker coordinating a design review. We’d like to catch the first one without misclassifying the second one.
 
 Let's assume a simplistic case where the filter uses logistic regression with one binary feature per word. If a word appears anywhere in the subject line, its feature is 1. Otherwise it’s 0.
 
-The word “free” makes that a little tricky. In one subject line it’s about price and in the other it’s about availability. Both meanings share the same weight.
+The word “free” makes that a little tricky. In the first subject line it’s about price and in the other it’s about availability. Both meanings share the same weight.
 
 The filter multiplies each feature by its weight, adds up the products and the bias, then passes that single score through a sigmoid to get the probability of spam.
 
@@ -47,7 +46,7 @@ The sigmoid function turns the score of −1 in [Table 1](#table-1) into a spam 
 
 What if we gave a little more weight to the word “free”? Say we increased its weight from 0.6 to 2.6. That would add two points to the score, bringing the probability of spam from 27% to 73%. Just like that, our filter catches the spam email!
 
-But changing the weight of “free” also affects our other email. It gets the same two extra points, and as [Fig. 1](#figure-1) shows, its spam probability jumps from 40% to 83%. Now we’ve accidentally marked our colleague’s email about next week’s design review as spam, too.
+But changing the weight of “free” also affects our other email. It gets the same two extra points, and as [Fig. 1](#figure-1) shows, its spam probability jumps from 40% to 83%. Now we’ve accidentally marked our colleague’s email about next week’s design review as spam too.
 
 <a name="figure-1"></a>
 
@@ -55,19 +54,19 @@ But changing the weight of “free” also affects our other email. It gets the 
 
 <p align="center"><strong>Fig.1</strong> <em>How increasing the weight of “free” affects three emails</em></p>
 
-We picked “free” and added two points by hand. How would training decide which weights to change, and by how much?
+Clearly, our experiment with the weight tweaking didn't work out as expected. How would we normally go about training a spam filter to get both emails right?
 
-Let’s undo our edit and train on both emails together, labeling spam as 1 and legitimate mail as 0. We want the spam probability to go up for the pizza email and down for the design review email.
+Let’s undo our manual edit and do traditional logistic regression training instead, labeling spam as 1 and legitimate mail as 0. We want the spam probability to go up for the pizza email and down for the design review email.
 
-Increasing the weight of “free” raises the spam probability for **both** emails. That helps with one prediction and hurts the other. Increasing the weight of “pizza” raises it only for the first email, since “pizza” never appears in the design review email.
+Increasing the weight of “free” raises the spam probability for both emails. That helps with one prediction and hurts the other. Increasing the weight of “pizza” raises it only for the first email, since “pizza” never appears in the design review email.
 
 During training, the two emails push the weight of “free” in opposite directions. How strongly each one pushes depends on how far its prediction is from the correct label. **Backpropagation** computes the gradients, and the optimizer uses the combined signal from both emails to update each weight once per batch.
 
-Picking the right word to adjust took some thought. Finding its weight was easy. We gave each word its own column in the input data, so we knew exactly which coefficient to change.
+In our example, there’s a fairly straightforward mapping between what we want to change and the parameters we can adjust. Each word gets its own weight. But what if we wanted to change something that doesn’t have such an obvious counterpart in the model’s parameters, preferably without retraining the model?
 
-What happens when the thing we want to change is a fact? Suppose the UK moves its capital from London to Manchester. Our language model still answers “London.”
+Suppose the UK moves its capital from London to Manchester (after another referendum, perhaps). Our language model may still answers “London” when being asked "Which city is the UK's capital".
 
-We’d like to keep “London” as the answer to “Which city is Big Ben in?” The trouble is that we can’t look up a weight for “London is the capital of the UK” the way we looked up the weight for “free.” **How do we find the weights to edit?**
+We’d like to keep “London” as the answer to “Which city is Big Ben in”. The trouble is that we can’t look up a weight for “London is the capital of the UK” the way we looked up the weight for “free.” How do we know which weights to edit?
 
 ## 2. Can We Edit a Neural Network Without Retraining It?
 
